@@ -18,7 +18,13 @@
 <!-- ===== Shared sidebar ===== -->
 <nav th:fragment="sidebar(active)" class="sidebar p-3">
     <a href="/dashboard" class="brand">
-        <span class="brand-icon"><i class="bi bi-geo-alt"></i></span> SmartGeo
+        <svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="8" fill="#5271DE"/>
+            <path d="M16 7a6 6 0 0 0-6 6c0 4.5 6 11 6 11s6-6.5 6-11a6 6 0 0 0-6-6z" fill="#fff"/>
+            <circle cx="16" cy="13" r="2.2" fill="#5271DE"/>
+            <circle cx="25.5" cy="6.5" r="3.5" fill="#C42B6B" stroke="#fff" stroke-width="1.5"/>
+        </svg>
+        SmartGeo
     </a>
     <ul class="nav flex-column gap-1">
         <li><a href="/dashboard" class="nav-link" th:classappend="${active == 'dashboard'} ? 'active'"><i class="bi bi-grid"></i>Tableau de bord</a></li>
