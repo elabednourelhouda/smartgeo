@@ -220,3 +220,24 @@ main { animation: fadein .3s ease-out both; }
 .login-alert-info  { background: var(--blue-pale); color: var(--blue-deep); border: 1px solid #D3DEFF; }
 
 .login-credit { margin: 2rem 0 0; text-align: center; font-size: .8rem; color: var(--graphite); }
+
+/* ---------- Form fields (Trajets and other pages) ---------- */
+.sg-label-field { display: block; font-size: .88rem; font-weight: 500; margin-bottom: .35rem; }
+.sg-field {
+    width: 100%; margin-bottom: 1rem; padding: .55rem .75rem;
+    font-family: inherit; font-size: .95rem; color: var(--ink);
+    background: #fff; border: 1px solid var(--silver); border-radius: var(--radius);
+    transition: border-color .2s, box-shadow .2s;
+}
+.sg-field:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-pale); }
+
+.trip-message {
+    background: var(--blush-bg); color: var(--rasp-deep); border: 1px solid var(--blush);
+    border-radius: var(--radius); padding: .55rem .8rem; font-size: .9rem; margin-bottom: .8rem;
+}
+
+/* Summary: 2 columns of small stats */
+.trip-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 1.2rem; }
+.trip-stats > div { display: flex; flex-direction: column; }
+.trip-stats .label { font-size: .82rem; color: var(--graphite); }
+.trip-stats .value { font-size: 1.25rem; font-weight: 700; }

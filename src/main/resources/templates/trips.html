@@ -5,9 +5,56 @@
 <nav th:replace="~{fragments :: sidebar('trips')}"></nav>
 <div class="flex-grow-1 bg-light">
     <header th:replace="~{fragments :: topbar('Trajets historiques')}"></header>
+
     <main class="p-4">
-        <p>L'historique des trajets (choix d'un utilisateur + période) viendra ici.</p>
+        <div class="row g-4">
+
+            <!-- ===== Left: filters + summary ===== -->
+            <div class="col-lg-4">
+                <form id="trip-form" class="sg-card mb-4">
+                    <h2 class="section-title mb-3">Rechercher un trajet</h2>
+
+                    <label for="user" class="sg-label-field">Utilisateur</label>
+                    <select id="user" class="sg-field">
+                        <option value="">Choisir un utilisateur…</option>
+                    </select>
+
+                    <label for="from" class="sg-label-field">Du</label>
+                    <input type="datetime-local" id="from" class="sg-field" value="2026-11-24T07:00">
+
+                    <label for="to" class="sg-label-field">Au</label>
+                    <input type="datetime-local" id="to" class="sg-field" value="2026-11-24T12:00">
+
+                    <div id="trip-message" class="trip-message d-none"></div>
+
+                    <button type="submit" class="btn-sg-primary w-100 mt-2">
+                        <i class="bi bi-signpost-split me-1"></i>Afficher le trajet
+                    </button>
+                </form>
+
+                <div class="sg-card">
+                    <h2 class="section-title mb-3">Résumé</h2>
+                    <div class="trip-stats">
+                        <div><span class="label">Départ</span><span class="value" id="sum-start">–</span></div>
+                        <div><span class="label">Arrivée</span><span class="value" id="sum-end">–</span></div>
+                        <div><span class="label">Durée</span><span class="value" id="sum-duration">–</span></div>
+                        <div><span class="label">Distance</span><span class="value value-blue" id="sum-distance">–</span></div>
+                        <div><span class="label">Points GPS</span><span class="value" id="sum-points">–</span></div>
+                        <div><span class="label">Vitesse max</span><span class="value" id="sum-speed">–</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== Right: map ===== -->
+            <div class="col-lg-8">
+                <div id="map" style="height: calc(100vh - 140px);"></div>
+            </div>
+
+        </div>
     </main>
 </div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script th:src="@{/js/trips.js}"></script>
 </body>
 </html>
