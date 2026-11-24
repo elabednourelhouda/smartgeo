@@ -120,3 +120,28 @@ main { animation: fadein .3s ease-out both; }
 .status-active { background: var(--blue-pale); color: var(--blue-deep); }
 .status-paused { background: #F0EBFF; color: #5F3DC4; }
 .status-stale  { background: #F1F1F3; color: var(--graphite); }
+
+/* ---------- Dashboard ---------- */
+.value-blue   { color: var(--blue-deep); }
+.value-violet { color: #5F3DC4; }
+.value-grey   { color: var(--graphite); }
+.sg-card-blush .label { color: var(--rasp-deep); }
+
+.section-title { font-size: 1.05rem; font-weight: 700; margin: 0; }
+
+.sg-table th {
+    font-size: .8rem; font-weight: 500; color: var(--graphite);
+    background: #fff; border-bottom: 1px solid var(--line); padding: .75rem 1.5rem;
+}
+.sg-table td { padding: .85rem 1.5rem; vertical-align: middle; border-color: var(--line); }
+.sg-table tbody tr td { transition: background .15s; }
+.sg-table tbody tr:hover td { background: #F8F9FE; }
+.sg-table tbody tr:last-child td { border-bottom: none; }
+
+.user-cell { display: flex; align-items: center; gap: .7rem; font-weight: 500; }
+.user-avatar {
+    width: 34px; height: 34px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--blue-pale); color: var(--blue-deep); font-weight: 700; font-size: .8rem;
+}
+.user-id { color: var(--graphite); font-size: .8rem; font-weight: 400; }
