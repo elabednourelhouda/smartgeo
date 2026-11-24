@@ -5,9 +5,51 @@
 <nav th:replace="~{fragments :: sidebar('requests')}"></nav>
 <div class="flex-grow-1 bg-light">
     <header th:replace="~{fragments :: topbar('Demandes de position')}"></header>
+
     <main class="p-4">
-        <p>Les demandes de position et leur statut viendront ici.</p>
+
+        <!-- ===== New request ===== -->
+        <form id="req-form" class="sg-card mb-4">
+            <h2 class="section-title mb-1">Nouvelle demande</h2>
+            <p class="req-help">L'utilisateur reçoit une notification. Sa position n'est transmise que si son partage est actif.</p>
+            <div class="d-flex gap-3 align-items-end flex-wrap">
+                <div class="flex-grow-1" style="min-width: 260px;">
+                    <label for="req-user" class="sg-label-field">Utilisateur</label>
+                    <select id="req-user" class="sg-field mb-0">
+                        <option value="">Choisir un utilisateur…</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn-sg-primary">
+                    <i class="bi bi-crosshair me-1"></i>Demander la position
+                </button>
+            </div>
+            <div id="req-feedback" class="req-feedback d-none"></div>
+        </form>
+
+        <!-- ===== History ===== -->
+        <div class="sg-card p-0">
+            <div class="px-4 py-3 border-bottom">
+                <h2 class="section-title">Historique des demandes</h2>
+            </div>
+            <table class="table sg-table mb-0">
+                <thead>
+                <tr>
+                    <th>Utilisateur</th>
+                    <th>Demandée le</th>
+                    <th>Statut</th>
+                    <th>Réponse</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody id="req-rows">
+                <tr><td colspan="5" class="text-center py-4">Chargement…</td></tr>
+                </tbody>
+            </table>
+        </div>
+
     </main>
 </div>
+
+<script th:src="@{/js/requests.js}"></script>
 </body>
 </html>
