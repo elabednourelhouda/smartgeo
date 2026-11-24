@@ -1,0 +1,6 @@
+[
+  { "id": 1, "userId": 125, "startTime": "08:00", "endTime": "18:00", "days": "MON,TUE,WED,THU,FRI",     "frequency": 30,  "enabled": true },
+  { "id": 2, "userId": 126, "startTime": "08:30", "endTime": "17:30", "days": "MON,TUE,WED,THU,FRI",     "frequency": 30,  "enabled": true },
+  { "id": 3, "userId": 127, "startTime": "09:00", "endTime": "18:00", "days": "MON,TUE,WED,THU,FRI,SAT", "frequency": 60,  "enabled": true },
+  { "id": 4, "userId": 128, "startTime": "07:00", "endTime": "15:00", "days": "MON,WED,FRI",             "frequency": 120, "enabled": false }
+]
