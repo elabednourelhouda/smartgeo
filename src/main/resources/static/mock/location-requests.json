@@ -1,0 +1,6 @@
+[
+  { "id": 1, "adminId": 1, "userId": 125, "userName": "Ali Benali",     "requestedAt": "2026-11-24T10:05:00Z", "status": "TRANSMITTED", "respondedAt": "2026-11-24T10:05:20Z", "positionId": 101 },
+  { "id": 2, "adminId": 1, "userId": 127, "userName": "Youssef Alaoui", "requestedAt": "2026-11-24T09:40:00Z", "status": "REFUSED",     "respondedAt": "2026-11-24T09:40:15Z", "positionId": null },
+  { "id": 3, "adminId": 1, "userId": 128, "userName": "Khadija Tazi",   "requestedAt": "2026-11-24T09:10:00Z", "status": "EXPIRED",     "respondedAt": null,                   "positionId": null },
+  { "id": 4, "adminId": 1, "userId": 126, "userName": "Sara Idrissi",   "requestedAt": "2026-11-24T08:30:00Z", "status": "TRANSMITTED", "respondedAt": "2026-11-24T08:30:12Z", "positionId": 102 }
+]
