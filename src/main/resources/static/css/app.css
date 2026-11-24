@@ -349,3 +349,75 @@ main { animation: fadein .3s ease-out both; }
     background: var(--blue-deep); color: #fff; transition: background .2s;
 }
 .chat-send:hover { background: #263C93; }
+
+/* ---------- Users page ---------- */
+.users-search { margin: 0; flex: 1; min-width: 260px; max-width: 420px; }
+.users-filter { width: auto; margin-bottom: 0; }
+
+/* Account status pills */
+.acc-active   { background: var(--blue-pale); color: var(--blue-deep); }
+.acc-disabled { background: #F1F1F3; color: var(--graphite); }
+
+/* Tracking schedule text in the table */
+.sched-text { font-size: .88rem; color: var(--ink); }
+.sched-sub  { font-size: .78rem; color: var(--graphite); }
+
+/* Disabled accounts look greyed out */
+.row-disabled td { color: var(--graphite); }
+.row-disabled .user-avatar { background: #F1F1F3; color: var(--graphite); }
+
+/* Small buttons in each row */
+.row-actions { display: inline-flex; gap: .4rem; }
+.btn-icon {
+    display: inline-flex; align-items: center; gap: .35rem;
+    border: 1px solid var(--silver); background: #fff; color: var(--ink);
+    border-radius: var(--radius); padding: .3rem .65rem; font-size: .85rem; font-weight: 500;
+    transition: border-color .2s, background .2s, color .2s;
+}
+.btn-icon:hover { border-color: var(--blue); color: var(--blue-deep); background: var(--blue-pale); }
+.btn-icon.danger { color: var(--rasp-deep); border-color: var(--blush); }
+.btn-icon.danger:hover { background: var(--blush-bg); border-color: var(--rasp); color: var(--rasp-deep); }
+
+/* Side panel (add / edit) */
+.panel-backdrop { position: fixed; inset: 0; z-index: 1200; background: rgba(23, 23, 23, .35); animation: fade .2s ease-out both; }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+.user-panel {
+    position: fixed; top: 0; right: 0; z-index: 1300;
+    width: 440px; max-width: 100%; height: 100vh; background: #fff;
+    box-shadow: -8px 0 30px rgba(23, 23, 23, .12);
+    animation: slidein .25s ease-out both;
+}
+@keyframes slidein { from { transform: translateX(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+.user-panel form { height: 100%; display: flex; flex-direction: column; }
+.panel-header { display: flex; justify-content: space-between; align-items: center; padding: 1.1rem 1.4rem; border-bottom: 1px solid var(--line); }
+.panel-close { border: none; background: none; padding: .2rem; color: var(--graphite); font-size: 1.1rem; }
+.panel-close:hover { color: var(--ink); }
+.panel-body { flex: 1; overflow-y: auto; padding: 1.2rem 1.4rem; }
+.panel-section { font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--blue-deep); margin: .4rem 0 1rem; }
+.panel-section:not(:first-child) { margin-top: 1.6rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
+.panel-footer { display: flex; justify-content: flex-end; gap: .6rem; padding: 1rem 1.4rem; border-top: 1px solid var(--line); }
+.field-hint { font-size: .8rem; color: var(--graphite); margin: 0 0 1rem; }
+
+/* Checkbox rows ("Compte actif", "Suivi programmé activé") */
+.switch-row { display: flex; align-items: center; gap: .6rem; margin-bottom: 1rem; font-weight: 500; cursor: pointer; }
+.switch-row input { width: 18px; height: 18px; accent-color: var(--blue-deep); }
+
+/* Day pills (Lun, Mar, …) */
+.days { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1rem; }
+.days label { position: relative; cursor: pointer; }
+.days input { position: absolute; opacity: 0; pointer-events: none; }
+.days span {
+    display: inline-block; min-width: 46px; text-align: center;
+    padding: .35rem .5rem; border: 1px solid var(--silver); border-radius: 999px;
+    font-size: .85rem; font-weight: 500; color: var(--graphite); transition: background .15s, color .15s, border-color .15s;
+}
+.days input:checked + span { background: var(--blue-deep); border-color: var(--blue-deep); color: #fff; }
+.days input:focus-visible + span { box-shadow: 0 0 0 3px var(--blue-pale); }
+
+/* Toast (small confirmation message, bottom right) */
+.sg-toast {
+    position: fixed; right: 1.5rem; bottom: 1.5rem; z-index: 1400;
+    background: var(--ink); color: #fff; padding: .7rem 1rem; border-radius: var(--radius);
+    font-size: .92rem; box-shadow: 0 6px 20px rgba(23, 23, 23, .2);
+    animation: fadein .2s ease-out both;
+}

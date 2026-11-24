@@ -1,0 +1,7 @@
+[
+  { "id": 125, "name": "Ali Benali",     "username": "ali.benali",     "phone": "+212 6 12 34 56 78", "status": "ACTIVE",   "role": "USER", "createdAt": "2026-10-02T09:00:00Z" },
+  { "id": 126, "name": "Sara Idrissi",   "username": "sara.idrissi",   "phone": "+212 6 23 45 67 89", "status": "ACTIVE",   "role": "USER", "createdAt": "2026-10-02T09:05:00Z" },
+  { "id": 127, "name": "Youssef Alaoui", "username": "youssef.alaoui", "phone": "+212 6 34 56 78 90", "status": "ACTIVE",   "role": "USER", "createdAt": "2026-10-05T14:20:00Z" },
+  { "id": 128, "name": "Khadija Tazi",   "username": "khadija.tazi",   "phone": "+212 6 45 67 89 01", "status": "ACTIVE",   "role": "USER", "createdAt": "2026-10-12T10:30:00Z" },
+  { "id": 129, "name": "Omar Fassi",     "username": "omar.fassi",     "phone": "+212 6 56 78 90 12", "status": "DISABLED", "role": "USER", "createdAt": "2026-09-20T08:15:00Z" }
+]

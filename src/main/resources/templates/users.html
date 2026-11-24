@@ -5,9 +5,131 @@
 <nav th:replace="~{fragments :: sidebar('users')}"></nav>
 <div class="flex-grow-1 bg-light">
     <header th:replace="~{fragments :: topbar('Gestion des utilisateurs')}"></header>
+
     <main class="p-4">
-        <p>La liste des utilisateurs (ajout, modification, activation) viendra ici.</p>
+
+        <!-- ===== Toolbar: search + filter + add ===== -->
+        <div class="d-flex gap-3 align-items-center flex-wrap mb-4">
+            <div class="conv-search-box users-search">
+                <i class="bi bi-search"></i>
+                <input type="search" id="user-search" placeholder="Rechercher par nom ou identifiant" aria-label="Rechercher un utilisateur">
+            </div>
+            <select id="user-filter" class="sg-field users-filter" aria-label="Filtrer par statut du compte">
+                <option value="ALL">Tous les comptes</option>
+                <option value="ACTIVE">Comptes actifs</option>
+                <option value="DISABLED">Comptes désactivés</option>
+            </select>
+            <button type="button" class="btn-sg-primary ms-auto" id="btn-add-user">
+                <i class="bi bi-person-plus me-1"></i>Ajouter un utilisateur
+            </button>
+        </div>
+
+        <!-- ===== User table ===== -->
+        <div class="sg-card p-0">
+            <table class="table sg-table mb-0">
+                <thead>
+                <tr>
+                    <th>Utilisateur</th>
+                    <th>Téléphone</th>
+                    <th>Compte</th>
+                    <th>Partage</th>
+                    <th>Suivi programmé</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+                </thead>
+                <tbody id="user-rows">
+                <tr><td colspan="6" class="text-center py-4">Chargement…</td></tr>
+                </tbody>
+            </table>
+        </div>
+
     </main>
 </div>
+
+<!-- ===== Side panel: add / edit a user ===== -->
+<div id="panel-backdrop" class="panel-backdrop d-none"></div>
+<aside id="user-panel" class="user-panel d-none" aria-labelledby="panel-title">
+    <form id="user-form" novalidate>
+
+        <div class="panel-header">
+            <h2 class="section-title" id="panel-title">Ajouter un utilisateur</h2>
+            <button type="button" class="panel-close" id="btn-close-panel" aria-label="Fermer">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+
+        <div class="panel-body">
+            <h3 class="panel-section">Compte</h3>
+
+            <label for="f-name" class="sg-label-field">Nom complet</label>
+            <input id="f-name" class="sg-field" placeholder="Prénom Nom">
+
+            <label for="f-username" class="sg-label-field">Identifiant de connexion</label>
+            <input id="f-username" class="sg-field" placeholder="prenom.nom">
+
+            <label for="f-phone" class="sg-label-field">Téléphone</label>
+            <input id="f-phone" class="sg-field" placeholder="+212 6 00 00 00 00">
+
+            <label for="f-password" class="sg-label-field">Mot de passe</label>
+            <input id="f-password" type="password" class="sg-field mb-1" placeholder="8 caractères minimum">
+            <p class="field-hint" id="password-hint">Obligatoire pour un nouvel utilisateur.</p>
+
+            <label class="switch-row">
+                <input type="checkbox" id="f-active" checked>
+                <span>Compte actif</span>
+            </label>
+
+            <h3 class="panel-section">Paramètres de suivi</h3>
+
+            <label class="switch-row">
+                <input type="checkbox" id="f-schedule-enabled">
+                <span>Suivi programmé activé</span>
+            </label>
+
+            <div class="d-flex gap-3">
+                <div class="flex-fill">
+                    <label for="f-start" class="sg-label-field">Début</label>
+                    <input type="time" id="f-start" class="sg-field" value="08:00">
+                </div>
+                <div class="flex-fill">
+                    <label for="f-end" class="sg-label-field">Fin</label>
+                    <input type="time" id="f-end" class="sg-field" value="18:00">
+                </div>
+            </div>
+
+            <span class="sg-label-field">Jours actifs</span>
+            <div class="days" id="f-days">
+                <label><input type="checkbox" value="MON"><span>Lun</span></label>
+                <label><input type="checkbox" value="TUE"><span>Mar</span></label>
+                <label><input type="checkbox" value="WED"><span>Mer</span></label>
+                <label><input type="checkbox" value="THU"><span>Jeu</span></label>
+                <label><input type="checkbox" value="FRI"><span>Ven</span></label>
+                <label><input type="checkbox" value="SAT"><span>Sam</span></label>
+                <label><input type="checkbox" value="SUN"><span>Dim</span></label>
+            </div>
+
+            <label for="f-frequency" class="sg-label-field">Fréquence d'envoi</label>
+            <select id="f-frequency" class="sg-field">
+                <option value="15">Toutes les 15 secondes</option>
+                <option value="30" selected>Toutes les 30 secondes</option>
+                <option value="60">Toutes les minutes</option>
+                <option value="120">Toutes les 2 minutes</option>
+                <option value="300">Toutes les 5 minutes</option>
+            </select>
+
+            <div id="form-error" class="trip-message d-none"></div>
+        </div>
+
+        <div class="panel-footer">
+            <button type="button" class="btn-sg-secondary" id="btn-cancel">Annuler</button>
+            <button type="submit" class="btn-sg-primary">Enregistrer</button>
+        </div>
+    </form>
+</aside>
+
+<!-- Small confirmation message (bottom right) -->
+<div id="toast" class="sg-toast d-none" role="status"></div>
+
+<script th:src="@{/js/users.js}"></script>
 </body>
 </html>
