@@ -29,7 +29,12 @@ Promise.all([
     const select = document.getElementById('req-user');
     users.forEach(user => select.add(new Option(`${user.userName} (ID ${user.userId})`, user.userId)));
     render();
-});
+})
+    // Plan B: if loading fails, say it clearly
+    .catch(() => {
+        document.getElementById('req-rows').innerHTML =
+            '<tr><td colspan="5" class="text-center py-4">Impossible de charger les demandes.</td></tr>';
+    });
 
 // ===== 2. Draw the table =====
 function render() {
