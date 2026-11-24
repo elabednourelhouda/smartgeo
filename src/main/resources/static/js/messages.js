@@ -41,7 +41,11 @@ Promise.all([
     conversations = c;
     messages = m;
     renderList();
-});
+})
+    // Plan B: if loading fails, say it instead of staying on "Chargement…"
+    .catch(() => {
+        $('conv-list').innerHTML = '<p class="conv-empty">Impossible de charger les conversations.</p>';
+    });
 
 // ===== 2. Conversation list (left) =====
 function renderList() {

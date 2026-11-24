@@ -13,7 +13,7 @@
             <aside class="conv-panel">
                 <div class="conv-search-box">
                     <i class="bi bi-search"></i>
-                    <input type="search" id="conv-search" placeholder="Rechercher un utilisateur">
+                    <input type="search" id="conv-search" placeholder="Rechercher un utilisateur" aria-label="Rechercher un utilisateur">
                 </div>
                 <div id="conv-list" class="conv-list">
                     <p class="conv-empty">Chargement…</p>
@@ -45,9 +45,10 @@
                         <div class="chat-input-row">
                             <label class="chat-attach" title="Joindre un fichier">
                                 <i class="bi bi-paperclip"></i>
+                                <span class="visually-hidden">Joindre un fichier</span>
                                 <input type="file" id="chat-file" accept="image/*,.pdf" hidden>
                             </label>
-                            <textarea id="chat-input" rows="1" placeholder="Écrire un message…"></textarea>
+                            <textarea id="chat-input" rows="1" placeholder="Écrire un message…" aria-label="Message"></textarea>
                             <button type="submit" class="chat-send" aria-label="Envoyer"><i class="bi bi-send"></i></button>
                         </div>
                     </form>

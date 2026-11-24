@@ -35,7 +35,9 @@ fetch('/mock/positions-latest.json')
     .then(users => {
         const select = document.getElementById('user');
         users.forEach(u => select.add(new Option(`${u.userName} (ID ${u.userId})`, u.userId)));
-    });
+    })
+    // Plan B: if loading fails, say it clearly
+    .catch(() => showMessage('Impossible de charger la liste des utilisateurs.'));
 
 // ===== 2. When the admin clicks "Afficher le trajet" =====
 document.getElementById('trip-form').addEventListener('submit', event => {
@@ -57,7 +59,9 @@ document.getElementById('trip-form').addEventListener('submit', event => {
                 .filter(p => new Date(p.recordedAt) >= from && new Date(p.recordedAt) <= to)
                 .sort((a, b) => new Date(a.recordedAt) - new Date(b.recordedAt));
             drawTrip(points);
-        });
+        })
+        // Plan B: if loading fails, say it clearly
+        .catch(() => showMessage('Impossible de charger les trajets.'));
 });
 
 // ===== 3. Draw the trip + fill the summary =====
@@ -75,7 +79,7 @@ function drawTrip(points) {
     const first = points[0];
     const last = points[points.length - 1];
 
-    // Route: snapped to the roads if possible (see drawRoute below)
+    // Route: follows the roads if possible (see drawRoute below)
     drawRoute(latlngs);
 
     // Real GPS points: small dots, time + speed on hover

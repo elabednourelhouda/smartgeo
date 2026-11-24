@@ -14,7 +14,9 @@ fetch('/mock/dashboard.json')
         document.getElementById('stat-paused').textContent  = d.paused;
         document.getElementById('stat-stale').textContent   = d.stale;
         document.getElementById('stat-unread').textContent  = d.unreadMessages;
-    });
+    })
+    // Plan B: if loading fails, note it (the counters keep showing "–")
+    .catch(error => console.error('Compteurs indisponibles :', error));
 
 // 2. Fill the "Dernières positions" table (same data as the map)
 fetch('/mock/positions-latest.json')
@@ -46,4 +48,9 @@ fetch('/mock/positions-latest.json')
         });
 
         document.getElementById('latest-positions').innerHTML = rows.join('');
+    })
+    // Plan B: if loading fails, show a message in the table instead of "Chargement…"
+    .catch(() => {
+        document.getElementById('latest-positions').innerHTML =
+            '<tr><td colspan="4" class="text-center py-4">Impossible de charger les positions.</td></tr>';
     });
