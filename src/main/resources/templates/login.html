@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Connexion')}"></head>
+<body>
+<div class="login-page">
+
+    <!-- ===== Left: visual side (hidden on small screens) ===== -->
+    <section class="login-visual d-none d-lg-block">
+
+        <!-- Custom map-inspired illustration -->
+        <svg class="login-map" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <!-- soft zones -->
+            <circle cx="430" cy="170" r="95"  fill="#F3D1DA" opacity=".45"/>
+            <circle cx="150" cy="430" r="120" fill="#EAF0FF"/>
+            <circle cx="470" cy="470" r="60"  fill="#F3D1DA" opacity=".3"/>
+            <!-- streets -->
+            <g stroke="#F1F2F5" stroke-linecap="round" fill="none">
+                <path d="M-20 140 L620 210" stroke-width="16"/>
+                <path d="M-20 380 L620 330" stroke-width="12"/>
+                <path d="M-20 520 L620 560" stroke-width="10"/>
+                <path d="M160 -20 L210 620" stroke-width="14"/>
+                <path d="M400 -20 L360 620" stroke-width="16"/>
+                <path d="M520 -20 L560 620" stroke-width="8"/>
+            </g>
+            <!-- route: white outline + cornflower line -->
+            <path d="M120 470 C180 430 190 380 260 350 S360 300 380 250 S420 180 440 150"
+                  fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round"/>
+            <path d="M120 470 C180 430 190 380 260 350 S360 300 380 250 S420 180 440 150"
+                  fill="none" stroke="#5271DE" stroke-width="6" stroke-linecap="round"/>
+            <!-- start point -->
+            <circle cx="120" cy="470" r="9" fill="#fff" stroke="#5271DE" stroke-width="4"/>
+            <!-- other users -->
+            <circle cx="300" cy="460" r="8" fill="#5271DE" stroke="#fff" stroke-width="3"/>
+            <circle cx="520" cy="300" r="8" fill="#7048E8" stroke="#fff" stroke-width="3"/>
+            <!-- raspberry pin at the arrival -->
+            <g transform="translate(440 150)">
+                <path d="M0 0 C-14 -18 -16 -24 -16 -30 A16 16 0 0 1 16 -30 C16 -24 14 -18 0 0 Z" fill="#C42B6B" stroke="#fff" stroke-width="3"/>
+                <circle cx="0" cy="-30" r="5.5" fill="#fff"/>
+            </g>
+            <!-- little label -->
+            <g transform="translate(462 104)">
+                <rect width="96" height="28" rx="8" fill="#fff" stroke="#E4E4E7"/>
+                <text x="12" y="19" font-family="DM Sans, sans-serif" font-size="13" font-weight="500" fill="#171717">Malak · 10:30</text>
+            </g>
+
+            <!-- Nora's label, at the start of the route -->
+            <g transform="translate(30 490)">
+                <rect width="100" height="28" rx="8" fill="#fff" stroke="#E4E4E7"/>
+                <text x="12" y="19" font-family="DM Sans, sans-serif" font-size="13" font-weight="500" fill="#171717">Nora · 09:45</text>
+            </g>
+        </svg>
+
+        <!-- Content on top of the illustration -->
+        <div class="login-visual-content">
+            <div class="brand">
+                <svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true">
+                    <rect width="32" height="32" rx="8" fill="#5271DE"/>
+                    <path d="M16 7a6 6 0 0 0-6 6c0 4.5 6 11 6 11s6-6.5 6-11a6 6 0 0 0-6-6z" fill="#fff"/>
+                    <circle cx="16" cy="13" r="2.2" fill="#5271DE"/>
+                    <circle cx="25.5" cy="6.5" r="3.5" fill="#C42B6B" stroke="#fff" stroke-width="1.5"/>
+                </svg>
+                SmartGeo
+            </div>
+
+            <h1 class="login-headline">Vos équipes,<br>en temps réel.</h1>
+
+            <ul class="login-points">
+                <li><span class="pt pt-blue"><i class="bi bi-geo-alt"></i></span>Localisation en direct</li>
+                <li><span class="pt pt-pink"><i class="bi bi-signpost-split"></i></span>Historique des trajets</li>
+                <li><span class="pt pt-blue"><i class="bi bi-chat-dots"></i></span>Messagerie instantanée</li>
+            </ul>
+        </div>
+    </section>
+
+    <!-- ===== Right: login form ===== -->
+    <section class="login-form-side">
+        <form class="login-card" th:action="@{/login}" method="post">
+
+            <span class="login-eyebrow">Espace administrateur</span>
+            <h2 class="login-title">Bienvenue</h2>
+            <p class="login-subtitle">Connectez-vous pour accéder au tableau de bord.</p>
+
+            <!-- Shown when Spring Security sends back ?error -->
+            <div class="login-alert login-alert-error" th:if="${param.error}">
+                <i class="bi bi-exclamation-circle me-2"></i>Identifiant ou mot de passe incorrect.
+            </div>
+            <!-- Shown after logout (?logout) -->
+            <div class="login-alert login-alert-info" th:if="${param.logout}">
+                <i class="bi bi-check-circle me-2"></i>Vous êtes déconnecté.
+            </div>
+
+            <label for="username" class="login-label">Identifiant</label>
+            <div class="login-input">
+                <i class="bi bi-person"></i>
+                <input type="text" id="username" name="username" placeholder="admin" required autofocus>
+            </div>
+
+            <label for="password" class="login-label">Mot de passe</label>
+            <div class="login-input">
+                <i class="bi bi-lock"></i>
+                <input type="password" id="password" name="password" placeholder="••••••••" required>
+                <button type="button" class="login-eye" onclick="togglePassword()" aria-label="Afficher le mot de passe">
+                    <i class="bi bi-eye" id="eye-icon"></i>
+                </button>
+            </div>
+
+            <button type="submit" class="btn-login">Se connecter<i class="bi bi-arrow-right ms-2"></i></button>
+
+            <p class="login-credit">Conçu par Malak ZERHOUNI &amp; Nora · SmartGeo 2026</p>
+        </form>
+    </section>
+
+</div>
+
+<script>
+    // Show / hide the password
+    function togglePassword() {
+        const input = document.getElementById('password');
+        const icon = document.getElementById('eye-icon');
+        const hidden = input.type === 'password';
+        input.type = hidden ? 'text' : 'password';
+        icon.className = hidden ? 'bi bi-eye-slash' : 'bi bi-eye';
+    }
+</script>
+</body>
+</html>

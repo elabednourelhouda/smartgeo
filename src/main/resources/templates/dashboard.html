@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Tableau de bord')}"></head>
+<body class="d-flex">
+<nav th:replace="~{fragments :: sidebar('dashboard')}"></nav>
+<div class="flex-grow-1 bg-light">
+    <header th:replace="~{fragments :: topbar('Tableau de bord')}"></header>
+
+    <main class="p-4">
+
+        <!-- ===== 5 statistic cards ===== -->
+        <div class="row g-3 mb-4 row-cols-2 row-cols-lg-5">
+            <div class="col">
+                <div class="sg-card">
+                    <div class="label"><i class="bi bi-people me-1"></i>Utilisateurs</div>
+                    <div class="value" id="stat-total">–</div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="sg-card sg-card-blue">
+                    <div class="label"><i class="bi bi-broadcast me-1"></i>Partage actif</div>
+                    <div class="value value-blue" id="stat-sharing">–</div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="sg-card">
+                    <div class="label"><i class="bi bi-pause-circle me-1"></i>En pause</div>
+                    <div class="value value-violet" id="stat-paused">–</div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="sg-card">
+                    <div class="label"><i class="bi bi-clock-history me-1"></i>Position ancienne</div>
+                    <div class="value value-grey" id="stat-stale">–</div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="sg-card sg-card-blush">
+                    <div class="label"><i class="bi bi-envelope me-1"></i>Messages non lus</div>
+                    <div class="value" id="stat-unread">–</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== Latest positions ===== -->
+        <div class="sg-card p-0">
+            <div class="d-flex justify-content-between align-items-center px-4 py-3 border-bottom">
+                <h2 class="section-title">Dernières positions</h2>
+                <a href="/map" class="btn-sg-secondary text-decoration-none"><i class="bi bi-map me-1"></i>Voir la carte</a>
+            </div>
+            <table class="table sg-table mb-0">
+                <thead>
+                <tr>
+                    <th>Utilisateur</th>
+                    <th>Statut</th>
+                    <th>Dernière transmission</th>
+                    <th>Précision</th>
+                </tr>
+                </thead>
+                <tbody id="latest-positions">
+                <tr><td colspan="4" class="text-center py-4">Chargement…</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+    </main>
+</div>
+
+<script th:src="@{/js/dashboard.js}"></script>
+</body>
+</html>

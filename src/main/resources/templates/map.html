@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Carte')}"></head>
+<body class="d-flex">
+<nav th:replace="~{fragments :: sidebar('map')}"></nav>
+<div class="flex-grow-1 bg-light">
+    <header th:replace="~{fragments :: topbar('Carte des utilisateurs')}"></header>
+    <main class="p-4">
+        <!-- The map is drawn inside this box -->
+        <div id="map" style="height: calc(100vh - 140px);"></div>
+    </main>
+</div>
+
+<!-- Leaflet library, then our script -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script th:src="@{/js/map.js}"></script>
+</body>
+</html>

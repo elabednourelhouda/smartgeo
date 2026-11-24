@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Trajets')}"></head>
+<body class="d-flex">
+<nav th:replace="~{fragments :: sidebar('trips')}"></nav>
+<div class="flex-grow-1 bg-light">
+    <header th:replace="~{fragments :: topbar('Trajets historiques')}"></header>
+    <main class="p-4">
+        <p>L'historique des trajets (choix d'un utilisateur + période) viendra ici.</p>
+    </main>
+</div>
+</body>
+</html>

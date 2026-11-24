@@ -1,0 +1,222 @@
+/* ===== SmartGeo, editorial minimalism ===== */
+:root {
+    --blue:       #5271DE;   /* cornflower, primary brand color */
+    --blue-deep:  #2F49B0;   /* deep blue, buttons and active text */
+    --blue-pale:  #EAF0FF;   /* pale blue, active navigation */
+    --rasp:       #C42B6B;   /* raspberry, notifications */
+    --rasp-deep:  #9E1F55;   /* raspberry text on blush */
+    --blush:      #F3D1DA;   /* blush pink, soft accents */
+    --blush-bg:   #FBEFF3;
+    --violet:     #7048E8;   /* "paused" status */
+    --ink:        #171717;   /* headings */
+    --graphite:   #484848;   /* secondary text */
+    --silver:     #D4D4D8;   /* borders */
+    --line:       #E4E4E7;   /* light dividers */
+    --radius:     8px;
+}
+
+body { font-family: 'DM Sans', sans-serif; font-weight: 400; color: var(--ink); background: #fff; }
+.bg-light { background-color: #fff !important; }
+
+/* ---------- Sidebar ---------- */
+.sidebar {
+    width: 250px; flex-shrink: 0;
+    height: 100vh; position: sticky; top: 0;
+    background: #fff; border-right: 1px solid var(--line);
+}
+.brand {
+    display: flex; align-items: center; gap: .5rem; margin: .4rem 0 1.8rem .6rem;
+    color: var(--ink); font-size: 1.3rem; font-weight: 700; letter-spacing: -.3px; text-decoration: none;
+}
+.brand-icon { position: relative; display: inline-flex; color: var(--blue); font-size: 1.4rem; }
+.brand-icon::after {               /* small raspberry detail */
+    content: ""; position: absolute; top: 2px; right: -3px;
+    width: 7px; height: 7px; border-radius: 50%; background: var(--rasp);
+}
+
+.sidebar .nav-link {
+    display: flex; align-items: center; gap: .7rem;
+    color: var(--graphite); font-weight: 500;
+    border-radius: var(--radius); padding: .6rem .8rem;
+    transition: background .2s, color .2s;
+}
+.sidebar .nav-link:hover { background: #F5F7FD; color: var(--ink); }
+.sidebar .nav-link.active {
+    background: var(--blue-pale); color: var(--blue-deep);
+    box-shadow: inset 3px 0 0 var(--blue);   /* thin bar on the left */
+}
+.notif {
+    margin-left: auto; background: var(--rasp); color: #fff;
+    font-size: .75rem; font-weight: 700; border-radius: 999px; padding: .1rem .5rem;
+}
+
+/* ---------- Top bar ---------- */
+.topbar { position: sticky; top: 0; z-index: 1100; background: #fff; border-bottom: 1px solid var(--line); }
+.page-title { font-weight: 700; font-size: 1.35rem; letter-spacing: -.3px; color: var(--ink); margin: 0; }
+
+/* Profile chip: pale blue avatar + name */
+.admin-chip {
+    display: inline-flex; align-items: center; gap: .5rem;
+    border: 1px solid var(--line); border-radius: 999px;
+    padding: .2rem .8rem .2rem .25rem;
+    color: var(--ink); font-weight: 500; font-size: .92rem;
+}
+.admin-avatar {
+    width: 30px; height: 30px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--blue-pale); color: var(--blue-deep);
+    font-weight: 700; font-size: .8rem;
+}
+
+/* Logout: raspberry outline, fills on hover */
+.btn-logout {
+    color: var(--rasp-deep); border: 1px solid var(--rasp); background: #fff;
+    border-radius: var(--radius); padding: .35rem .85rem; font-size: .92rem; font-weight: 500;
+    text-decoration: none;
+    transition: background .2s, color .2s;
+}
+.btn-logout:hover { background: var(--rasp); color: #fff; }
+
+/* ---------- Buttons ---------- */
+.btn-sg-primary {
+    background: var(--blue-deep); color: #fff; border: 1px solid var(--blue-deep);
+    border-radius: var(--radius); padding: .45rem .9rem; font-weight: 500;
+    transition: background .2s;
+}
+.btn-sg-primary:hover { background: #263C93; color: #fff; }
+.btn-sg-secondary {
+    background: #fff; color: var(--blue-deep); border: 1px solid var(--blue);
+    border-radius: var(--radius); padding: .45rem .9rem; font-weight: 500;
+    transition: background .2s;
+}
+.btn-sg-secondary:hover { background: var(--blue-pale); color: var(--blue-deep); }
+
+/* ---------- Statistic cards ---------- */
+.sg-card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.2rem; }
+.sg-card-blue  { border-left: 3px solid var(--blue); border-radius: 0 var(--radius) var(--radius) 0; }
+.sg-card-blush { background: var(--blush-bg); border-color: var(--blush); color: var(--rasp-deep); }
+.sg-card .label { font-size: .85rem; color: var(--graphite); }
+.sg-card .value { font-size: 1.8rem; font-weight: 700; line-height: 1.2; }
+
+/* ---------- Subtle page entrance ---------- */
+main { animation: fadein .3s ease-out both; }
+@keyframes fadein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ---------- Map ---------- */
+#map { border: 1px solid var(--line) !important; border-radius: var(--radius); }
+.leaflet-popup-content-wrapper { border-radius: var(--radius); font-family: 'DM Sans', sans-serif; }
+.leaflet-popup-content { font-size: .92rem; line-height: 1.6; color: var(--ink); }
+
+/* Labels on the map: white with dark text */
+.leaflet-tooltip.sg-label {
+    background: #fff; color: var(--ink); border: none; border-radius: var(--radius);
+    font-family: 'DM Sans', sans-serif; font-weight: 500; font-size: .8rem;
+    padding: .15rem .5rem; box-shadow: 0 1px 3px rgba(23, 23, 23, .18);
+}
+.leaflet-tooltip.sg-label::before { display: none; }
+
+/* Status pills in popups */
+.status { display: inline-block; font-size: .8rem; font-weight: 500; border-radius: 999px; padding: .1rem .6rem; }
+.status-active { background: var(--blue-pale); color: var(--blue-deep); }
+.status-paused { background: #F0EBFF; color: #5F3DC4; }
+.status-stale  { background: #F1F1F3; color: var(--graphite); }
+
+/* ---------- Dashboard ---------- */
+.value-blue   { color: var(--blue-deep); }
+.value-violet { color: #5F3DC4; }
+.value-grey   { color: var(--graphite); }
+.sg-card-blush .label { color: var(--rasp-deep); }
+
+.section-title { font-size: 1.05rem; font-weight: 700; margin: 0; }
+
+.sg-table th {
+    font-size: .8rem; font-weight: 500; color: var(--graphite);
+    background: #fff; border-bottom: 1px solid var(--line); padding: .75rem 1.5rem;
+}
+.sg-table td { padding: .85rem 1.5rem; vertical-align: middle; border-color: var(--line); }
+.sg-table tbody tr td { transition: background .15s; }
+.sg-table tbody tr:hover td { background: #F8F9FE; }
+.sg-table tbody tr:last-child td { border-bottom: none; }
+
+.user-cell { display: flex; align-items: center; gap: .7rem; font-weight: 500; }
+.user-avatar {
+    width: 34px; height: 34px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--blue-pale); color: var(--blue-deep); font-weight: 700; font-size: .8rem;
+}
+.user-id { color: var(--graphite); font-size: .8rem; font-weight: 400; }
+
+/* ---------- Login page ---------- */
+.login-page { min-height: 100vh; display: flex; background: #fff; }
+
+/* Left: illustration + content */
+.login-visual { position: relative; width: 55%; overflow: hidden; border-right: 1px solid var(--line); }
+.login-map { position: absolute; inset: 0; width: 100%; height: 100%; }
+.login-visual-content {
+    position: relative; height: 100%;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 3rem 3.5rem;
+}
+.login-visual .brand { margin: 0; font-size: 1.45rem; }
+.logo-mark { width: 34px; height: 34px; }
+.login-headline {
+    font-size: 2.8rem; font-weight: 700; line-height: 1.1; letter-spacing: -1px;
+    color: var(--ink); margin: 0;
+}
+/* Features: bottom-right, each in a white pill so it stays readable over the map */
+.login-points {
+    list-style: none; padding: 0; margin: 0;
+    display: flex; flex-direction: column; align-items: flex-end; gap: .7rem;
+    align-self: flex-end;
+}
+.login-points li {
+    display: flex; align-items: center; gap: .7rem;
+    background: #fff; border: 1px solid var(--line); border-radius: 999px;
+    padding: .35rem 1.1rem .35rem .35rem;
+    font-weight: 500; color: var(--ink);
+    box-shadow: 0 2px 8px rgba(23, 23, 23, .06);
+}
+.pt {
+    width: 38px; height: 38px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 1.05rem;
+}
+.pt-blue { background: var(--blue-pale); color: var(--blue-deep); }
+.pt-pink { background: var(--blush); color: var(--rasp-deep); }
+
+/* Right: form */
+.login-form-side { flex: 1; display: flex; align-items: center; justify-content: center; padding: 2rem; }
+.login-card { width: 100%; max-width: 370px; animation: fadein .3s ease-out both; }
+.login-eyebrow {
+    display: inline-block; font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--rasp-deep); background: var(--blush-bg); border-radius: 999px; padding: .25rem .7rem; margin-bottom: 1rem;
+}
+.login-title { font-size: 2rem; font-weight: 700; letter-spacing: -.5px; margin-bottom: .3rem; }
+.login-subtitle { color: var(--graphite); margin-bottom: 1.8rem; }
+
+.login-label { display: block; font-size: .9rem; font-weight: 500; margin-bottom: .4rem; }
+.login-input {
+    display: flex; align-items: center; gap: .6rem;
+    border: 1px solid var(--silver); border-radius: var(--radius);
+    padding: 0 .8rem; margin-bottom: 1.1rem;
+    transition: border-color .2s, box-shadow .2s;
+}
+.login-input:focus-within { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-pale); }
+.login-input i { color: var(--graphite); }
+.login-input input { flex: 1; border: none; outline: none; padding: .7rem 0; font-family: inherit; font-size: 1rem; color: var(--ink); background: transparent; }
+.login-eye { border: none; background: none; padding: 0; color: var(--graphite); cursor: pointer; }
+
+.btn-login {
+    width: 100%; margin-top: .6rem; padding: .75rem 1rem;
+    background: var(--blue); color: #fff; border: none; border-radius: var(--radius);
+    font-family: inherit; font-size: 1.05rem; font-weight: 700;
+    transition: background .2s, transform .2s;
+}
+.btn-login:hover { background: #3D57BC; }
+.btn-login:active { transform: scale(.99); }
+.btn-login:focus-visible { outline: 3px solid var(--blue-pale); outline-offset: 2px; }
+
+.login-alert { border-radius: var(--radius); padding: .65rem .9rem; font-size: .92rem; margin-bottom: 1.2rem; }
+.login-alert-error { background: var(--blush-bg); color: var(--rasp-deep); border: 1px solid var(--blush); }
+.login-alert-info  { background: var(--blue-pale); color: var(--blue-deep); border: 1px solid #D3DEFF; }
+
+.login-credit { margin: 2rem 0 0; text-align: center; font-size: .8rem; color: var(--graphite); }

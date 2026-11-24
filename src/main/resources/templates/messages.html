@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Messagerie')}"></head>
+<body class="d-flex">
+<nav th:replace="~{fragments :: sidebar('messages')}"></nav>
+<div class="flex-grow-1 bg-light">
+    <header th:replace="~{fragments :: topbar('Messagerie')}"></header>
+    <main class="p-4">
+        <p>Les conversations avec les utilisateurs viendront ici.</p>
+    </main>
+</div>
+</body>
+</html>
