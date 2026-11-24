@@ -8,7 +8,20 @@ public class PageController {
 
     // Opening "/" or "/dashboard" shows templates/dashboard.html
     @GetMapping({"/", "/dashboard"})
-    public String dashboard() {
-        return "dashboard";
-    }
+    public String dashboard() { return "dashboard"; }
+
+    @GetMapping("/map")
+    public String map() { return "map"; }
+
+    @GetMapping("/trips")
+    public String trips() { return "trips"; }
+
+    @GetMapping("/requests")
+    public String requests() { return "requests"; }
+
+    @GetMapping("/messages")
+    public String messages() { return "messages"; }
+
+    @GetMapping("/users")
+    public String users() { return "users"; }
 }

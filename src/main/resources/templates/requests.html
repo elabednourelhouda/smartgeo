@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Demandes de position')}"></head>
+<body class="d-flex">
+<nav th:replace="~{fragments :: sidebar('requests')}"></nav>
+<div class="flex-grow-1 bg-light">
+    <header th:replace="~{fragments :: topbar('Demandes de position')}"></header>
+    <main class="p-4">
+        <p>Les demandes de position et leur statut viendront ici.</p>
+    </main>
+</div>
+</body>
+</html>
