@@ -1,0 +1,10 @@
+[
+  { "id": 101, "userId": 125, "userName": "Ali Benali", "latitude": 33.5731, "longitude": -7.5898,
+    "accuracy": 8.5, "speed": 12.5, "bearing": 90, "recordedAt": "2026-11-24T10:30:00Z", "sharingStatus": "SHARING" },
+  { "id": 102, "userId": 126, "userName": "Sara Idrissi", "latitude": 33.5890, "longitude": -7.6110,
+    "accuracy": 5.0, "speed": 0, "bearing": 0, "recordedAt": "2026-11-24T10:28:00Z", "sharingStatus": "SHARING" },
+  { "id": 103, "userId": 127, "userName": "Youssef Alaoui", "latitude": 33.5520, "longitude": -7.6400,
+    "accuracy": 12.0, "speed": 0, "bearing": 0, "recordedAt": "2026-11-24T08:15:00Z", "sharingStatus": "PAUSED" },
+  { "id": 104, "userId": 128, "userName": "Khadija Tazi", "latitude": 33.6050, "longitude": -7.5600,
+    "accuracy": 20.0, "speed": 0, "bearing": 0, "recordedAt": "2026-11-23T17:45:00Z", "sharingStatus": "STALE" }
+]

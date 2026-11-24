@@ -1,4 +1,122 @@
-.sidebar { width: 220px; min-height: 100vh; }
-.sidebar .nav-link { color: #cfd8dc; }
-.sidebar .nav-link:hover,
-.sidebar .nav-link.active { color: #fff; background: rgba(255,255,255,.12); }
+/* ===== SmartGeo, editorial minimalism ===== */
+:root {
+    --blue:       #5271DE;   /* cornflower, primary brand color */
+    --blue-deep:  #2F49B0;   /* deep blue, buttons and active text */
+    --blue-pale:  #EAF0FF;   /* pale blue, active navigation */
+    --rasp:       #C42B6B;   /* raspberry, notifications */
+    --rasp-deep:  #9E1F55;   /* raspberry text on blush */
+    --blush:      #F3D1DA;   /* blush pink, soft accents */
+    --blush-bg:   #FBEFF3;
+    --violet:     #7048E8;   /* "paused" status */
+    --ink:        #171717;   /* headings */
+    --graphite:   #484848;   /* secondary text */
+    --silver:     #D4D4D8;   /* borders */
+    --line:       #E4E4E7;   /* light dividers */
+    --radius:     8px;
+}
+
+body { font-family: 'DM Sans', sans-serif; font-weight: 400; color: var(--ink); background: #fff; }
+.bg-light { background-color: #fff !important; }
+
+/* ---------- Sidebar ---------- */
+.sidebar {
+    width: 250px; flex-shrink: 0;
+    height: 100vh; position: sticky; top: 0;
+    background: #fff; border-right: 1px solid var(--line);
+}
+.brand {
+    display: flex; align-items: center; gap: .5rem; margin: .4rem 0 1.8rem .6rem;
+    color: var(--ink); font-size: 1.3rem; font-weight: 700; letter-spacing: -.3px; text-decoration: none;
+}
+.brand-icon { position: relative; display: inline-flex; color: var(--blue); font-size: 1.4rem; }
+.brand-icon::after {               /* small raspberry detail */
+    content: ""; position: absolute; top: 2px; right: -3px;
+    width: 7px; height: 7px; border-radius: 50%; background: var(--rasp);
+}
+
+.sidebar .nav-link {
+    display: flex; align-items: center; gap: .7rem;
+    color: var(--graphite); font-weight: 500;
+    border-radius: var(--radius); padding: .6rem .8rem;
+    transition: background .2s, color .2s;
+}
+.sidebar .nav-link:hover { background: #F5F7FD; color: var(--ink); }
+.sidebar .nav-link.active {
+    background: var(--blue-pale); color: var(--blue-deep);
+    box-shadow: inset 3px 0 0 var(--blue);   /* thin bar on the left */
+}
+.notif {
+    margin-left: auto; background: var(--rasp); color: #fff;
+    font-size: .75rem; font-weight: 700; border-radius: 999px; padding: .1rem .5rem;
+}
+
+/* ---------- Top bar ---------- */
+.topbar { position: sticky; top: 0; z-index: 1100; background: #fff; border-bottom: 1px solid var(--line); }
+.page-title { font-weight: 700; font-size: 1.35rem; letter-spacing: -.3px; color: var(--ink); margin: 0; }
+
+/* Profile chip: pale blue avatar + name */
+.admin-chip {
+    display: inline-flex; align-items: center; gap: .5rem;
+    border: 1px solid var(--line); border-radius: 999px;
+    padding: .2rem .8rem .2rem .25rem;
+    color: var(--ink); font-weight: 500; font-size: .92rem;
+}
+.admin-avatar {
+    width: 30px; height: 30px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--blue-pale); color: var(--blue-deep);
+    font-weight: 700; font-size: .8rem;
+}
+
+/* Logout: raspberry outline, fills on hover */
+.btn-logout {
+    color: var(--rasp-deep); border: 1px solid var(--rasp); background: #fff;
+    border-radius: var(--radius); padding: .35rem .85rem; font-size: .92rem; font-weight: 500;
+    text-decoration: none;
+    transition: background .2s, color .2s;
+}
+.btn-logout:hover { background: var(--rasp); color: #fff; }
+
+/* ---------- Buttons ---------- */
+.btn-sg-primary {
+    background: var(--blue-deep); color: #fff; border: 1px solid var(--blue-deep);
+    border-radius: var(--radius); padding: .45rem .9rem; font-weight: 500;
+    transition: background .2s;
+}
+.btn-sg-primary:hover { background: #263C93; color: #fff; }
+.btn-sg-secondary {
+    background: #fff; color: var(--blue-deep); border: 1px solid var(--blue);
+    border-radius: var(--radius); padding: .45rem .9rem; font-weight: 500;
+    transition: background .2s;
+}
+.btn-sg-secondary:hover { background: var(--blue-pale); color: var(--blue-deep); }
+
+/* ---------- Statistic cards ---------- */
+.sg-card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.2rem; }
+.sg-card-blue  { border-left: 3px solid var(--blue); border-radius: 0 var(--radius) var(--radius) 0; }
+.sg-card-blush { background: var(--blush-bg); border-color: var(--blush); color: var(--rasp-deep); }
+.sg-card .label { font-size: .85rem; color: var(--graphite); }
+.sg-card .value { font-size: 1.8rem; font-weight: 700; line-height: 1.2; }
+
+/* ---------- Subtle page entrance ---------- */
+main { animation: fadein .3s ease-out both; }
+@keyframes fadein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ---------- Map ---------- */
+#map { border: 1px solid var(--line) !important; border-radius: var(--radius); }
+.leaflet-popup-content-wrapper { border-radius: var(--radius); font-family: 'DM Sans', sans-serif; }
+.leaflet-popup-content { font-size: .92rem; line-height: 1.6; color: var(--ink); }
+
+/* Labels on the map: white with dark text */
+.leaflet-tooltip.sg-label {
+    background: #fff; color: var(--ink); border: none; border-radius: var(--radius);
+    font-family: 'DM Sans', sans-serif; font-weight: 500; font-size: .8rem;
+    padding: .15rem .5rem; box-shadow: 0 1px 3px rgba(23, 23, 23, .18);
+}
+.leaflet-tooltip.sg-label::before { display: none; }
+
+/* Status pills in popups */
+.status { display: inline-block; font-size: .8rem; font-weight: 500; border-radius: 999px; padding: .1rem .6rem; }
+.status-active { background: var(--blue-pale); color: var(--blue-deep); }
+.status-paused { background: #F0EBFF; color: #5F3DC4; }
+.status-stale  { background: #F1F1F3; color: var(--graphite); }
