@@ -1,0 +1,6 @@
+[
+  { "userId": 125, "userName": "Ali Benali",     "lastMessage": "Je suis arrivé sur le chantier.",                              "lastSentAt": "2026-11-24T10:42:00Z", "unreadCount": 2 },
+  { "userId": 126, "userName": "Sara Idrissi",   "lastMessage": "Voici le PV de l'intervention.",                               "lastSentAt": "2026-11-24T09:58:00Z", "unreadCount": 1 },
+  { "userId": 127, "userName": "Youssef Alaoui", "lastMessage": "Oui, je suis en pause déjeuner. Je reprends le partage à 14h.", "lastSentAt": "2026-11-24T09:41:00Z", "unreadCount": 1 },
+  { "userId": 128, "userName": "Khadija Tazi",   "lastMessage": "Merci, bonne journée !",                                       "lastSentAt": "2026-11-23T17:50:00Z", "unreadCount": 0 }
+]

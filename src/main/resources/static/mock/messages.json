@@ -1,0 +1,16 @@
+[
+  { "id": 1,  "senderId": 1,   "receiverId": 125, "content": "Bonjour Ali, vous partez à quelle heure vers le site de Maârif ?", "fileUrl": null, "sentAt": "2026-11-24T08:02:00Z", "readAt": "2026-11-24T08:03:00Z" },
+  { "id": 2,  "senderId": 125, "receiverId": 1,   "content": "Bonjour, je pars maintenant.",                                       "fileUrl": null, "sentAt": "2026-11-24T08:04:00Z", "readAt": "2026-11-24T08:05:00Z" },
+  { "id": 3,  "senderId": 1,   "receiverId": 125, "content": "Parfait, merci. Tenez-moi informé.",                                 "fileUrl": null, "sentAt": "2026-11-24T08:05:00Z", "readAt": "2026-11-24T08:06:00Z" },
+  { "id": 4,  "senderId": 125, "receiverId": 1,   "content": "Petit bouchon sur le boulevard, j'arrive dans 5 min.",               "fileUrl": null, "sentAt": "2026-11-24T10:40:00Z", "readAt": null },
+  { "id": 5,  "senderId": 125, "receiverId": 1,   "content": "Je suis arrivé sur le chantier.",                                    "fileUrl": null, "sentAt": "2026-11-24T10:42:00Z", "readAt": null },
+
+  { "id": 6,  "senderId": 1,   "receiverId": 126, "content": "Bonjour Sara, pouvez-vous m'envoyer le PV de l'intervention de ce matin ?", "fileUrl": null, "sentAt": "2026-11-24T09:20:00Z", "readAt": "2026-11-24T09:21:00Z" },
+  { "id": 7,  "senderId": 126, "receiverId": 1,   "content": "Voici le PV de l'intervention.", "fileUrl": "/files/pv-intervention-2411.pdf",                       "sentAt": "2026-11-24T09:58:00Z", "readAt": null },
+
+  { "id": 8,  "senderId": 1,   "receiverId": 127, "content": "Bonjour Youssef, votre partage de position est en pause, tout va bien ?", "fileUrl": null, "sentAt": "2026-11-24T09:38:00Z", "readAt": "2026-11-24T09:39:00Z" },
+  { "id": 9,  "senderId": 127, "receiverId": 1,   "content": "Oui, je suis en pause déjeuner. Je reprends le partage à 14h.",            "fileUrl": null, "sentAt": "2026-11-24T09:41:00Z", "readAt": null },
+
+  { "id": 10, "senderId": 1,   "receiverId": 128, "content": "Merci pour le rapport de ce soir.", "fileUrl": null, "sentAt": "2026-11-23T17:45:00Z", "readAt": "2026-11-23T17:46:00Z" },
+  { "id": 11, "senderId": 128, "receiverId": 1,   "content": "Merci, bonne journée !",            "fileUrl": null, "sentAt": "2026-11-23T17:50:00Z", "readAt": "2026-11-23T17:51:00Z" }
+]
