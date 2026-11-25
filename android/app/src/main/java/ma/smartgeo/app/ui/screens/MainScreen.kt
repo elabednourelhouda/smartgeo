@@ -2,51 +2,29 @@ package ma.smartgeo.app.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Place
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import ma.smartgeo.app.ui.theme.BlueDeep
-import ma.smartgeo.app.ui.theme.BluePale
-import ma.smartgeo.app.ui.theme.Graphite
-import ma.smartgeo.app.ui.theme.Ink
-import ma.smartgeo.app.ui.theme.Line
-import ma.smartgeo.app.ui.theme.PageWhite
-import ma.smartgeo.app.ui.theme.Raspberry
-import ma.smartgeo.app.ui.theme.RaspberryDeep
-import ma.smartgeo.app.ui.theme.SmartGeoTheme
+import ma.smartgeo.app.ui.theme.*
 
 // The 4 tabs of the bottom bar: French label + icon
 enum class Tab(val label: String, val icon: ImageVector) {
@@ -56,19 +34,47 @@ enum class Tab(val label: String, val icon: ImageVector) {
     PROFILE("Profil", Icons.Outlined.Person)
 }
 
+// Secondary pages, opened full screen with a back arrow
+enum class SubPage(val title: String) {
+    NOTIFICATIONS("Notifications"),
+    SCHEDULE("Programmation"),
+    SETTINGS("Paramètres"),
+    ADDRESS("Aller à une adresse")
+}
+
 @Composable
 fun MainScreen(userName: String, onLogout: () -> Unit) {
-    // Which tab is open (kept even if the phone rotates)
     var currentTab by rememberSaveable { mutableStateOf(Tab.HOME) }
+    var subPage by rememberSaveable { mutableStateOf<SubPage?>(null) }
 
-    // Phone "back" button: from another tab, go back to Accueil first
-    BackHandler(enabled = currentTab != Tab.HOME) { currentTab = Tab.HOME }
+    // Phone "back" button: close the secondary page first, then go back to Accueil
+    BackHandler(enabled = subPage != null) { subPage = null }
+    BackHandler(enabled = subPage == null && currentTab != Tab.HOME) { currentTab = Tab.HOME }
 
+    // ===== A secondary page is open: show it full screen (no bottom bar) =====
+    val openPage = subPage
+    if (openPage != null) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(PageWhite)
+                .systemBarsPadding()
+        ) {
+            when (openPage) {
+                SubPage.NOTIFICATIONS -> NotificationsScreen(onBack = { subPage = null })
+                // TEMPORARY: the other pages come in the next steps
+                else -> SubPagePlaceholder(openPage.title, onBack = { subPage = null })
+            }
+        }
+        return
+    }
+
+    // ===== Normal case: current tab + bottom bar =====
     Scaffold(
         containerColor = PageWhite,
         bottomBar = {
             Column {
-                HorizontalDivider(color = Line)   // thin line, like the web sidebar border
+                HorizontalDivider(color = Line)
                 NavigationBar(containerColor = PageWhite, tonalElevation = 0.dp) {
                     Tab.entries.forEach { tab ->
                         NavigationBarItem(
@@ -76,7 +82,6 @@ fun MainScreen(userName: String, onLogout: () -> Unit) {
                             onClick = { currentTab = tab },
                             icon = {
                                 if (tab == Tab.MESSAGES) {
-                                    // Raspberry badge with the number of unread messages (fake for now)
                                     BadgedBox(badge = {
                                         Badge(containerColor = Raspberry, contentColor = Color.White) { Text("2") }
                                     }) {
@@ -87,7 +92,6 @@ fun MainScreen(userName: String, onLogout: () -> Unit) {
                                 }
                             },
                             label = { Text(tab.label) },
-                            // Same as the web: pale blue pill + deep blue for the active tab
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = BlueDeep,
                                 selectedTextColor = BlueDeep,
@@ -106,18 +110,50 @@ fun MainScreen(userName: String, onLogout: () -> Unit) {
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            // TEMPORARY pages: we'll replace them one by one with the real screens
             when (currentTab) {
                 Tab.HOME -> HomeScreen(
                     userName = userName,
-                    onOpenNotifications = { /* next step: Notifications screen */ },
+                    onOpenNotifications = { subPage = SubPage.NOTIFICATIONS },
                     onOpenMessages = { currentTab = Tab.MESSAGES }
                 )
+                // TEMPORARY pages: we'll replace them one by one with the real screens
                 Tab.POSITION -> PlaceholderScreen("Position", "La carte et le partage de position viendront ici.")
                 Tab.MESSAGES -> PlaceholderScreen("Messages", "La conversation avec l'administrateur viendra ici.")
                 Tab.PROFILE -> PlaceholderScreen("Profil", "Les informations du compte viendront ici.", onLogout)
             }
         }
+    }
+}
+
+// ===== Top bar of secondary pages: ← back arrow + title =====
+@Composable
+fun SubPageTopBar(title: String, onBack: () -> Unit) {
+    Column {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp, vertical = 6.dp)
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Retour", tint = Ink)
+            }
+            Text(title, style = MaterialTheme.typography.titleLarge, color = Ink)
+        }
+        HorizontalDivider(color = Line)
+    }
+}
+
+@Composable
+private fun SubPagePlaceholder(title: String, onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        SubPageTopBar(title, onBack)
+        Text(
+            "Cette page viendra bientôt.",
+            style = MaterialTheme.typography.bodyLarge,
+            color = Graphite,
+            modifier = Modifier.padding(24.dp)
+        )
     }
 }
 
@@ -132,7 +168,6 @@ private fun PlaceholderScreen(title: String, text: String, onLogout: (() -> Unit
         Spacer(Modifier.height(8.dp))
         Text(text, style = MaterialTheme.typography.bodyLarge, color = Graphite)
 
-        // Only on Profil for now: a raspberry outlined logout button
         if (onLogout != null) {
             Spacer(Modifier.height(24.dp))
             OutlinedButton(

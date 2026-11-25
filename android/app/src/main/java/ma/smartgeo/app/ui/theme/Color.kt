@@ -18,7 +18,7 @@ val VioletDeep     = Color(0xFF5F3DC4)
 val VioletPale     = Color(0xFFF0EBFF)
 
 val Ink            = Color(0xFF171717)   // headings
-val Graphite       = Color(0xFF484848)   // secondary text
+val Graphite       = Color(0xFF333333)   // secondary text (darker on Android for readability)
 val Silver         = Color(0xFFD4D4D8)   // borders
 val Line           = Color(0xFFE4E4E7)   // light dividers
 val StaleGrey      = Color(0xFF868E96)   // "old position" status
