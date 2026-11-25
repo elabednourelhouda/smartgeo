@@ -1,8 +1,18 @@
 package ma.smartgeo.app.data
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 import java.time.Duration
 import java.time.Instant
+import kotlin.math.asin
+import kotlin.math.cos
+import kotlin.math.pow
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 // ===== The CONTRACT: everything the screens need =====
 // "suspend" = the function can take time (like a network call), without freezing the screen.
@@ -26,6 +36,10 @@ interface SmartGeoRepository {
 
     suspend fun getSettings(): AppSettings
     suspend fun saveSettings(settings: AppSettings): AppSettings
+
+    // "Aller à une adresse" (search: later Nominatim, by Malak; route: OSRM)
+    suspend fun searchAddress(query: String): List<Place>
+    suspend fun getRoute(to: Place): Route
 }
 
 // ===== The ONE line to change when Malak's real repository is ready =====
@@ -68,6 +82,15 @@ class FakeRepository : SmartGeoRepository {
         AppNotification(1, "Nouveau message", "Pouvez-vous m'envoyer une photo du chantier…", minutesAgo(5), read = false),
         AppNotification(2, "Demande de position", "L'administrateur a demandé votre position. Position transmise.", minutesAgo(50), read = false),
         AppNotification(3, "Suivi programmé", "Le partage automatique a démarré à 08:00.", minutesAgo(180), read = true)
+    )
+
+    // A few well-known places in Casablanca, to test the search
+    private val places = listOf(
+        Place("Gare Casa-Port", "Boulevard Mohammed V, Casablanca", 33.5996, -7.6128),
+        Place("Twin Center", "Boulevard Zerktouni, Maârif, Casablanca", 33.5893, -7.6326),
+        Place("Morocco Mall", "Boulevard de l'Océan Atlantique, Casablanca", 33.5762, -7.7068),
+        Place("Mosquée Hassan II", "Boulevard de la Corniche, Casablanca", 33.6084, -7.6326),
+        Place("Parc de la Ligue Arabe", "Boulevard Moulay Youssef, Casablanca", 33.5833, -7.6222)
     )
 
     override suspend fun login(username: String, password: String): User? {
@@ -146,5 +169,75 @@ class FakeRepository : SmartGeoRepository {
         delay(200)
         this.settings = settings
         return settings
+    }
+
+    // Later (Malak): Nominatim search
+    override suspend fun searchAddress(query: String): List<Place> {
+        delay(500)
+        val q = query.lowercase()
+        return places.filter { it.name.lowercase().contains(q) || it.address.lowercase().contains(q) }
+    }
+
+    // REAL route from OSRM (same free server as the web "Trajets" page).
+    // If there is no internet or OSRM doesn't answer: fake path, so the screen never breaks.
+    override suspend fun getRoute(to: Place): Route {
+        val from = sharing.lastPosition
+        val start = LatLng(from?.latitude ?: 33.5731, from?.longitude ?: -7.5898)
+        val end = LatLng(to.latitude, to.longitude)
+        return try {
+            osrmRoute(start, end)
+        } catch (e: Exception) {
+            fakeRoute(start, end)
+        }
+    }
+
+    // Asks OSRM for the road route. Runs on a background thread (Dispatchers.IO),
+    // because Android forbids network calls on the screen's thread.
+    private suspend fun osrmRoute(start: LatLng, end: LatLng): Route = withContext(Dispatchers.IO) {
+        val url = URL(
+            "https://router.project-osrm.org/route/v1/driving/" +
+                    "${start.longitude},${start.latitude};${end.longitude},${end.latitude}" +
+                    "?overview=full&geometries=geojson"
+        )
+        val connection = (url.openConnection() as HttpURLConnection).apply {
+            connectTimeout = 8000
+            readTimeout = 8000
+            setRequestProperty("User-Agent", "SmartGeo-school-project")
+        }
+        try {
+            val json = JSONObject(connection.inputStream.bufferedReader().readText())
+            val route = json.getJSONArray("routes").getJSONObject(0)
+            val coordinates = route.getJSONObject("geometry").getJSONArray("coordinates")
+            // GeoJSON gives [longitude, latitude]: flip them
+            val points = (0 until coordinates.length()).map { i ->
+                val c = coordinates.getJSONArray(i)
+                LatLng(latitude = c.getDouble(1), longitude = c.getDouble(0))
+            }
+            Route(points, distanceMeters = route.getDouble("distance"), durationSeconds = route.getDouble("duration"))
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    // Backup when OSRM is unavailable: a simple path with a few turns
+    private fun fakeRoute(start: LatLng, end: LatLng): Route {
+        val points = listOf(
+            start,
+            LatLng(start.latitude + (end.latitude - start.latitude) * 0.2, start.longitude + (end.longitude - start.longitude) * 0.5),
+            LatLng(start.latitude + (end.latitude - start.latitude) * 0.8, start.longitude + (end.longitude - start.longitude) * 0.6),
+            end
+        )
+        val meters = points.zipWithNext { a, b -> distanceMeters(a, b) }.sum()
+        return Route(points, meters, durationSeconds = meters / 8.3)   // about 30 km/h in town
+    }
+
+    // Distance between two GPS points (haversine formula)
+    private fun distanceMeters(a: LatLng, b: LatLng): Double {
+        val r = 6_371_000.0
+        val dLat = Math.toRadians(b.latitude - a.latitude)
+        val dLon = Math.toRadians(b.longitude - a.longitude)
+        val h = sin(dLat / 2).pow(2) +
+                cos(Math.toRadians(a.latitude)) * cos(Math.toRadians(b.latitude)) * sin(dLon / 2).pow(2)
+        return 2 * r * asin(sqrt(h))
     }
 }

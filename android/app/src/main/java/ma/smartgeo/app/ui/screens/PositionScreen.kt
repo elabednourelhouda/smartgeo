@@ -36,6 +36,7 @@ import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polygon
+import androidx.compose.ui.draw.clipToBounds
 
 @Composable
 fun PositionScreen(onOpenAddress: () -> Unit) {
@@ -187,7 +188,7 @@ private fun OsmMap(position: Position?, active: Boolean, modifier: Modifier = Mo
 
     AndroidView(
         factory = { mapView },
-        modifier = modifier,
+        modifier = modifier.clipToBounds(),
         update = { map ->
             map.overlays.clear()
             if (position != null) {

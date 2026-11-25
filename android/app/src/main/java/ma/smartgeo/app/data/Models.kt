@@ -66,3 +66,22 @@ data class AppSettings(
     val messageNotifications: Boolean,   // notify new messages
     val requestNotifications: Boolean    // notify location requests
 )
+
+
+// ===== "Aller à une adresse" =====
+// A place found by the search (later: Nominatim, by Malak)
+data class Place(
+    val name: String,
+    val address: String,
+    val latitude: Double,
+    val longitude: Double
+)
+
+data class LatLng(val latitude: Double, val longitude: Double)
+
+// A route to a place (later: OSRM, by Malak)
+data class Route(
+    val points: List<LatLng>,
+    val distanceMeters: Double,
+    val durationSeconds: Double
+)

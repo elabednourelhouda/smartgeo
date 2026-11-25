@@ -62,7 +62,7 @@ fun MainScreen(userName: String, onLogout: () -> Unit) {
                 SubPage.NOTIFICATIONS -> NotificationsScreen(onBack = { subPage = null })
                 SubPage.SCHEDULE -> ScheduleScreen(onBack = { subPage = null })
                 SubPage.SETTINGS -> SettingsScreen(onBack = { subPage = null })
-                SubPage.PASSWORD -> PasswordScreen(onBack = { subPage = null })
+                SubPage.ADDRESS -> AddressScreen(onBack = { subPage = null })
                 // TEMPORARY: the other pages come in the next rounds
                 else -> SubPagePlaceholder(openPage.title, onBack = { subPage = null })
             }
