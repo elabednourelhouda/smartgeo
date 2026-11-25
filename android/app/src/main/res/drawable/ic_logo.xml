@@ -1,0 +1,23 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="32dp"
+    android:viewportWidth="32"
+    android:viewportHeight="32">
+    <!-- Cornflower rounded square -->
+    <path
+        android:fillColor="#5271DE"
+        android:pathData="M8,0H24A8,8 0,0 1,32 8V24A8,8 0,0 1,24 32H8A8,8 0,0 1,0 24V8A8,8 0,0 1,8 0Z" />
+    <!-- White pin -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M16,7a6,6 0,0 0,-6 6c0,4.5 6,11 6,11s6,-6.5 6,-11a6,6 0,0 0,-6 -6z" />
+    <path
+        android:fillColor="#5271DE"
+        android:pathData="M13.8,13a2.2,2.2 0,1 0,4.4 0a2.2,2.2 0,1 0,-4.4 0z" />
+    <!-- Raspberry dot -->
+    <path
+        android:fillColor="#C42B6B"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.5"
+        android:pathData="M22,6.5a3.5,3.5 0,1 0,7 0a3.5,3.5 0,1 0,-7 0z" />
+</vector>
