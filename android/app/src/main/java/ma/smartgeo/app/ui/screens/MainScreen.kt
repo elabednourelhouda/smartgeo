@@ -108,7 +108,11 @@ fun MainScreen(userName: String, onLogout: () -> Unit) {
         ) {
             // TEMPORARY pages: we'll replace them one by one with the real screens
             when (currentTab) {
-                Tab.HOME -> PlaceholderScreen("Accueil", "Bonjour, $userName ! Le tableau de bord viendra ici.")
+                Tab.HOME -> HomeScreen(
+                    userName = userName,
+                    onOpenNotifications = { /* next step: Notifications screen */ },
+                    onOpenMessages = { currentTab = Tab.MESSAGES }
+                )
                 Tab.POSITION -> PlaceholderScreen("Position", "La carte et le partage de position viendront ici.")
                 Tab.MESSAGES -> PlaceholderScreen("Messages", "La conversation avec l'administrateur viendra ici.")
                 Tab.PROFILE -> PlaceholderScreen("Profil", "Les informations du compte viendront ici.", onLogout)
