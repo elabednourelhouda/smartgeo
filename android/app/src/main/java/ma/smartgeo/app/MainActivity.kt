@@ -4,17 +4,12 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import ma.smartgeo.app.ui.screens.LoginScreen
+import ma.smartgeo.app.ui.screens.MainScreen
 import ma.smartgeo.app.ui.theme.SmartGeoTheme
 
 class MainActivity : ComponentActivity() {
@@ -23,16 +18,14 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             SmartGeoTheme {
-                // TEMPORARY: login screen, then a simple "Bienvenue" text.
-                // Next step: real navigation between all the screens.
-                var userName by remember { mutableStateOf<String?>(null) }
+                // null = not logged in -> login screen; otherwise -> the app with its 4 tabs
+                var userName by rememberSaveable { mutableStateOf<String?>(null) }
 
-                if (userName == null) {
+                val name = userName
+                if (name == null) {
                     LoginScreen(onLoggedIn = { userName = it })
                 } else {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("Bienvenue, $userName !", style = MaterialTheme.typography.headlineSmall)
-                    }
+                    MainScreen(userName = name, onLogout = { userName = null })
                 }
             }
         }
