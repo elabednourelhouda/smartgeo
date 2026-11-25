@@ -109,6 +109,7 @@ fun MainScreen(userName: String, onLogout: () -> Unit) {
             Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
         ) {
             when (currentTab) {
                 Tab.HOME -> HomeScreen(
@@ -118,7 +119,7 @@ fun MainScreen(userName: String, onLogout: () -> Unit) {
                 )
                 // TEMPORARY pages: we'll replace them one by one with the real screens
                 Tab.POSITION -> PlaceholderScreen("Position", "La carte et le partage de position viendront ici.")
-                Tab.MESSAGES -> PlaceholderScreen("Messages", "La conversation avec l'administrateur viendra ici.")
+                Tab.MESSAGES -> MessagesScreen()
                 Tab.PROFILE -> PlaceholderScreen("Profil", "Les informations du compte viendront ici.", onLogout)
             }
         }

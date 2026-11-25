@@ -12,7 +12,7 @@ interface SmartGeoRepository {
     suspend fun setSharing(active: Boolean): SharingState
     suspend fun getSchedule(): Schedule
     suspend fun getMessages(): List<Message>
-    suspend fun sendMessage(content: String): Message
+    suspend fun sendMessage(content: String, fileName: String? = null): Message
     suspend fun markMessagesAsRead()
     suspend fun getLastLocationRequest(): LocationRequest?
     suspend fun getNotifications(): List<AppNotification>
@@ -83,9 +83,10 @@ class FakeRepository : SmartGeoRepository {
         return messages.sortedBy { it.sentAt }
     }
 
-    override suspend fun sendMessage(content: String): Message {
+    // Later (Malak): POST /api/messages, multipart when there is a file
+    override suspend fun sendMessage(content: String, fileName: String?): Message {
         delay(300)
-        val message = Message(System.currentTimeMillis(), me.id, adminId, content, null, Instant.now(), null)
+        val message = Message(System.currentTimeMillis(), me.id, adminId, content, fileName, Instant.now(), null)
         messages.add(message)
         return message
     }
