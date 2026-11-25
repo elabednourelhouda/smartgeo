@@ -119,7 +119,7 @@ fun MainScreen(userName: String, onLogout: () -> Unit) {
                     onOpenMessages = { currentTab = Tab.MESSAGES }
                 )
                 // TEMPORARY page: comes last (map)
-                Tab.POSITION -> PlaceholderScreen("Position", "La carte et le partage de position viendront ici.")
+                Tab.POSITION -> PositionScreen(onOpenAddress = { subPage = SubPage.ADDRESS })
                 Tab.MESSAGES -> MessagesScreen()
                 Tab.PROFILE -> ProfileScreen(
                     onOpen = { page -> subPage = page },
