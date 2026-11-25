@@ -2,6 +2,8 @@ package ma.smartgeo.security;
 
 import ma.smartgeo.entity.Admin;
 import ma.smartgeo.repository.AccountRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -11,6 +13,8 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class AdminInitializer implements CommandLineRunner {
+
+    private static final Logger log = LoggerFactory.getLogger(AdminInitializer.class);
 
     private final AccountRepository accountRepository;
     private final PasswordEncoder passwordEncoder;
@@ -22,7 +26,6 @@ public class AdminInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        // Si le compte "admin" existe déjà, on ne fait rien
         if (accountRepository.findByUsername("admin").isPresent()) {
             return;
         }
@@ -30,9 +33,9 @@ public class AdminInitializer implements CommandLineRunner {
         Admin admin = new Admin();
         admin.setName("Administrateur");
         admin.setUsername("admin");
-        admin.setPassword(passwordEncoder.encode("admin1234")); // chiffré en BCrypt
+        admin.setPassword(passwordEncoder.encode("admin1234"));
         accountRepository.save(admin);
 
-        System.out.println(">>> Compte admin créé (identifiant : admin / mot de passe : admin1234)");
+        log.info("Compte admin créé (identifiant : admin)");
     }
 }

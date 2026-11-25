@@ -20,17 +20,14 @@ public class SecurityConfig {
 
     // Les règles de sécurité du site web
     @Bean
-    public SecurityFilterChain webSecurity(HttpSecurity http) throws Exception {
+    public SecurityFilterChain webSecurity(HttpSecurity http) {
         http
                 // 1. Qui a le droit d'aller où
                 .authorizeHttpRequests(auth -> auth
-                        // ouvert à tout le monde : la page de connexion, le style, les scripts, les images
                         .requestMatchers("/login", "/error", "/favicon.ico",
                                 "/css/**", "/js/**", "/mock/**",
                                 "/img/**", "/images/**", "/fonts/**").permitAll()
-                        // la console H2 (pour développer)
                         .requestMatchers("/h2-console/**").permitAll()
-                        // tout le reste : réservé aux admins connectés
                         .anyRequest().hasRole("ADMIN")
                 )
                 // 2. Utiliser la page de connexion de Nora
@@ -39,12 +36,12 @@ public class SecurityConfig {
                         .defaultSuccessUrl("/dashboard", true)
                         .permitAll()
                 )
-                // 3. Déconnexion → retour à la page de login avec un message
+                // 3. Déconnexion
                 .logout(logout -> logout
                         .logoutSuccessUrl("/login?logout")
                         .permitAll()
                 )
-                // 4. Laisser la console H2 fonctionner
+                // 4. Laisser la console H2 fonctionner (développement uniquement)
                 .csrf(csrf -> csrf.ignoringRequestMatchers("/h2-console/**"))
                 .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()));
 
