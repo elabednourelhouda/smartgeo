@@ -1,10 +1,8 @@
 package ma.smartgeo.app.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
@@ -21,7 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import ma.smartgeo.app.ui.theme.*
@@ -39,6 +36,7 @@ enum class SubPage(val title: String) {
     NOTIFICATIONS("Notifications"),
     SCHEDULE("Programmation"),
     SETTINGS("Paramètres"),
+    PASSWORD("Modifier le mot de passe"),
     ADDRESS("Aller à une adresse")
 }
 
@@ -62,7 +60,7 @@ fun MainScreen(userName: String, onLogout: () -> Unit) {
         ) {
             when (openPage) {
                 SubPage.NOTIFICATIONS -> NotificationsScreen(onBack = { subPage = null })
-                // TEMPORARY: the other pages come in the next steps
+                // TEMPORARY: the other pages come in the next rounds
                 else -> SubPagePlaceholder(openPage.title, onBack = { subPage = null })
             }
         }
@@ -117,10 +115,13 @@ fun MainScreen(userName: String, onLogout: () -> Unit) {
                     onOpenNotifications = { subPage = SubPage.NOTIFICATIONS },
                     onOpenMessages = { currentTab = Tab.MESSAGES }
                 )
-                // TEMPORARY pages: we'll replace them one by one with the real screens
+                // TEMPORARY page: comes last (map)
                 Tab.POSITION -> PlaceholderScreen("Position", "La carte et le partage de position viendront ici.")
                 Tab.MESSAGES -> MessagesScreen()
-                Tab.PROFILE -> PlaceholderScreen("Profil", "Les informations du compte viendront ici.", onLogout)
+                Tab.PROFILE -> ProfileScreen(
+                    onOpen = { page -> subPage = page },
+                    onLogout = onLogout
+                )
             }
         }
     }
@@ -159,7 +160,7 @@ private fun SubPagePlaceholder(title: String, onBack: () -> Unit) {
 }
 
 @Composable
-private fun PlaceholderScreen(title: String, text: String, onLogout: (() -> Unit)? = null) {
+private fun PlaceholderScreen(title: String, text: String) {
     Column(
         Modifier
             .fillMaxSize()
@@ -168,19 +169,6 @@ private fun PlaceholderScreen(title: String, text: String, onLogout: (() -> Unit
         Text(title, style = MaterialTheme.typography.headlineMedium, color = Ink)
         Spacer(Modifier.height(8.dp))
         Text(text, style = MaterialTheme.typography.bodyLarge, color = Graphite)
-
-        if (onLogout != null) {
-            Spacer(Modifier.height(24.dp))
-            OutlinedButton(
-                onClick = onLogout,
-                shape = RoundedCornerShape(8.dp),
-                border = BorderStroke(1.dp, Raspberry),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = RaspberryDeep),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Déconnexion", fontWeight = FontWeight.Medium)
-            }
-        }
     }
 }
 

@@ -59,3 +59,10 @@ data class AppNotification(
     val time: Instant,
     val read: Boolean
 )
+
+// The user's preferences on the phone
+data class AppSettings(
+    val autoAnswerRequests: Boolean,     // send the position automatically when the admin asks (only if sharing is active)
+    val messageNotifications: Boolean,   // notify new messages
+    val requestNotifications: Boolean    // notify location requests
+)

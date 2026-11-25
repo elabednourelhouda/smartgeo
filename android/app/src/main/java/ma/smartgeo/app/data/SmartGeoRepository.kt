@@ -8,14 +8,24 @@ import java.time.Instant
 // "suspend" = the function can take time (like a network call), without freezing the screen.
 interface SmartGeoRepository {
     suspend fun login(username: String, password: String): User?
+    suspend fun getCurrentUser(): User
+    suspend fun changePassword(current: String, new: String): Boolean
+
     suspend fun getSharingState(): SharingState
     suspend fun setSharing(active: Boolean): SharingState
+
     suspend fun getSchedule(): Schedule
+    suspend fun updateSchedule(schedule: Schedule): Schedule
+
     suspend fun getMessages(): List<Message>
     suspend fun sendMessage(content: String, fileName: String? = null): Message
     suspend fun markMessagesAsRead()
+
     suspend fun getLastLocationRequest(): LocationRequest?
     suspend fun getNotifications(): List<AppNotification>
+
+    suspend fun getSettings(): AppSettings
+    suspend fun saveSettings(settings: AppSettings): AppSettings
 }
 
 // ===== The ONE line to change when Malak's real repository is ready =====
@@ -29,6 +39,7 @@ class FakeRepository : SmartGeoRepository {
 
     private val adminId = 1L
     private val me = User(id = 125, name = "Ali Benali", username = "ali.benali", phone = "+212 6 12 34 56 78")
+    private var password = "demo1234"   // fake current password, to test "Modifier le mot de passe"
 
     private fun minutesAgo(minutes: Long): Instant = Instant.now().minus(Duration.ofMinutes(minutes))
 
@@ -37,11 +48,13 @@ class FakeRepository : SmartGeoRepository {
         lastPosition = Position(33.5731, -7.5898, accuracy = 8f, recordedAt = minutesAgo(1))
     )
 
-    private val schedule = Schedule(
+    private var schedule = Schedule(
         startTime = "08:00", endTime = "18:00",
         days = listOf("MON", "TUE", "WED", "THU", "FRI"),
         frequency = 30, enabled = true
     )
+
+    private var settings = AppSettings(autoAnswerRequests = true, messageNotifications = true, requestNotifications = true)
 
     private val messages = mutableListOf(
         Message(1, adminId, me.id, "Bonjour Ali, vous partez à quelle heure vers le site de Maârif ?", null, minutesAgo(170), minutesAgo(169)),
@@ -62,6 +75,18 @@ class FakeRepository : SmartGeoRepository {
         return if (username.isNotBlank() && password.length >= 4) me else null
     }
 
+    override suspend fun getCurrentUser(): User {
+        delay(200)
+        return me
+    }
+
+    override suspend fun changePassword(current: String, new: String): Boolean {
+        delay(500)
+        if (current != password) return false
+        password = new
+        return true
+    }
+
     override suspend fun getSharingState(): SharingState {
         delay(300)
         return sharing
@@ -75,6 +100,12 @@ class FakeRepository : SmartGeoRepository {
 
     override suspend fun getSchedule(): Schedule {
         delay(300)
+        return schedule
+    }
+
+    override suspend fun updateSchedule(schedule: Schedule): Schedule {
+        delay(400)
+        this.schedule = schedule
         return schedule
     }
 
@@ -104,5 +135,16 @@ class FakeRepository : SmartGeoRepository {
     override suspend fun getNotifications(): List<AppNotification> {
         delay(300)
         return notifications
+    }
+
+    override suspend fun getSettings(): AppSettings {
+        delay(200)
+        return settings
+    }
+
+    override suspend fun saveSettings(settings: AppSettings): AppSettings {
+        delay(200)
+        this.settings = settings
+        return settings
     }
 }
