@@ -1,57 +1,52 @@
 package ma.smartgeo.app.ui.theme
 
-import android.app.Activity
-import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
-)
+// SmartGeo is always light (white background), like the web admin:
+// no dark mode and no "dynamic colors" taken from the phone's wallpaper.
+private val SmartGeoColors = lightColorScheme(
+    primary              = BlueDeep,
+    onPrimary            = Color.White,
+    primaryContainer     = BluePale,
+    onPrimaryContainer   = BlueDeep,
 
-private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
+    secondary            = Raspberry,
+    onSecondary          = Color.White,
+    secondaryContainer   = BlushBg,
+    onSecondaryContainer = RaspberryDeep,
 
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+    tertiary             = Violet,
+    onTertiary           = Color.White,
+    tertiaryContainer    = VioletPale,
+    onTertiaryContainer  = VioletDeep,
+
+    background           = PageWhite,
+    onBackground         = Ink,
+    surface              = PageWhite,
+    onSurface            = Ink,
+    surfaceVariant       = GreyPale,
+    onSurfaceVariant     = Graphite,
+
+    // Light greys instead of Material's default lavender tints
+    surfaceContainerLowest  = PageWhite,
+    surfaceContainerLow     = Color(0xFFFAFAFB),
+    surfaceContainer        = Color(0xFFF7F8FA),
+    surfaceContainerHigh    = Color(0xFFF2F3F6),
+    surfaceContainerHighest = Color(0xFFEDEEF2),
+
+    outline              = Silver,
+    outlineVariant       = Line,
+    error                = RaspberryDeep,
+    onError              = Color.White
 )
 
 @Composable
-fun SmartGeoTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
-    content: @Composable () -> Unit
-) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
-
+fun SmartGeoTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = SmartGeoColors,
         typography = Typography,
         content = content
     )
