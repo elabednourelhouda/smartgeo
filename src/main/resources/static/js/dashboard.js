@@ -6,7 +6,7 @@ const STATUS = {
 };
 
 // 1. Fill the 5 counters (fake file for now, Malak's API later)
-fetch('/mock/dashboard.json')
+fetch('/api/admin/dashboard')
     .then(response => response.json())
     .then(d => {
         document.getElementById('stat-total').textContent   = d.totalUsers;
