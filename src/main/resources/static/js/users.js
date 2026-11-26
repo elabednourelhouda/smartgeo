@@ -35,11 +35,39 @@ function showToast(text) {
     toastTimer = setTimeout(() => toast.classList.add('d-none'), 2500);
 }
 
-// ===== 1. Load users + schedules + positions (fake files for now) =====
+// ===== Sending data to the server (with the CSRF security code) =====
+function jsonHeaders() {
+    const headers = { 'Content-Type': 'application/json' };
+    const token = document.querySelector('meta[name="_csrf"]')?.content;
+    const header = document.querySelector('meta[name="_csrf_header"]')?.content;
+    if (token && header) headers[header] = token;
+    return headers;
+}
+
+async function sendJson(method, url, body) {
+    const response = await fetch(url, { method, headers: jsonHeaders(), body: JSON.stringify(body) });
+    if (!response.ok) {
+        let message = `Erreur ${response.status}`;
+        if (response.status === 403) {
+            message = 'Session expirée : reconnectez-vous.';
+        } else {
+            try {
+                const data = await response.json();
+                if (data.message) message = data.message;
+            } catch {
+                // the answer was not JSON: keep the generic message
+            }
+        }
+        throw new Error(message);
+    }
+    return response.status === 204 ? null : response.json();
+}
+
+// ===== 1. Load users + schedules + positions =====
 Promise.all([
-    fetch('/api/admin/users').then(r => r.json()),             // later: GET /api/admin/users
+    fetch('/api/admin/users').then(r => r.json()),
     fetch('/mock/schedules.json').then(r => r.json()),         // later: GET /api/schedules
-    fetch('/mock/positions-latest.json').then(r => r.json())   // later: GET /api/positions/latest
+    fetch('/mock/positions-latest.json').then(r => r.json())   // later: GET /api/positions/latest (Malak)
 ]).then(([u, s, p]) => {
     users = u;
     schedules = s;
@@ -114,13 +142,20 @@ function render() {
 $('user-search').addEventListener('input', render);
 $('user-filter').addEventListener('change', render);
 
-// ===== 3. Enable / disable an account =====
-function toggleStatus(id) {
+// ===== 3. Enable / disable an account (saved on the server) =====
+async function toggleStatus(id) {
     const u = users.find(x => x.id === id);
-    u.status = u.status === 'ACTIVE' ? 'DISABLED' : 'ACTIVE';
-    // Later: PUT /api/admin/users/{id}
-    render();
-    showToast(u.status === 'ACTIVE' ? `Compte de ${u.name} réactivé.` : `Compte de ${u.name} désactivé.`);
+    const newStatus = u.status === 'ACTIVE' ? 'DISABLED' : 'ACTIVE';
+    try {
+        const saved = await sendJson('PUT', `/api/admin/users/${id}`, {
+            name: u.name, username: u.username, phone: u.phone, password: '', status: newStatus
+        });
+        Object.assign(u, saved);
+        render();
+        showToast(u.status === 'ACTIVE' ? `Compte de ${u.name} réactivé.` : `Compte de ${u.name} désactivé.`);
+    } catch (error) {
+        showToast(error.message);
+    }
 }
 
 // ===== 4. Side panel (add / edit) =====
@@ -132,7 +167,7 @@ function openPanel(id) {
     $('panel-title').textContent = u ? `Modifier ${u.name}` : 'Ajouter un utilisateur';
     $('f-name').value = u ? u.name : '';
     $('f-username').value = u ? u.username : '';
-    $('f-phone').value = u ? u.phone : '';
+    $('f-phone').value = u ? (u.phone || '') : '';
     $('f-password').value = '';
     $('password-hint').textContent = u
         ? 'Laissez vide pour garder le mot de passe actuel.'
@@ -170,8 +205,8 @@ function showError(text) {
 }
 function hideError() { $('form-error').classList.add('d-none'); }
 
-// ===== 5. Save the form =====
-$('user-form').addEventListener('submit', event => {
+// ===== 5. Save the form (user saved on the server) =====
+$('user-form').addEventListener('submit', async event => {
     event.preventDefault();
 
     const name = $('f-name').value.trim();
@@ -186,7 +221,7 @@ $('user-form').addEventListener('submit', event => {
     const days = [...document.querySelectorAll('#f-days input:checked')].map(cb => cb.value);
     const isNew = editingId === null;
 
-    // Checks (with a clear message for each problem)
+    // Checks (with a clear message for each problem); the server checks again
     if (!name) { showError('Le nom complet est obligatoire.'); return; }
     if (!/^[a-z0-9._-]{3,}$/.test(username)) {
         showError("L'identifiant doit contenir au moins 3 caractères (lettres minuscules, chiffres, point, tiret).");
@@ -198,20 +233,24 @@ $('user-form').addEventListener('submit', event => {
     if (scheduleOn && start >= end) { showError("L'heure de fin doit être après l'heure de début."); return; }
     if (scheduleOn && days.length === 0) { showError('Choisissez au moins un jour.'); return; }
 
-    // Later: POST or PUT /api/admin/users (the password is sent to the server, never stored here)
+    // Save the user on the server (the password is sent once, stored encrypted, never sent back)
+    const body = { name, username, phone, password, status: active ? 'ACTIVE' : 'DISABLED' };
     let user;
-    if (isNew) {
-        user = {
-            id: Math.max(...users.map(u => u.id)) + 1, name, username, phone,
-            status: active ? 'ACTIVE' : 'DISABLED', role: 'USER', createdAt: new Date().toISOString()
-        };
-        users.push(user);
-    } else {
-        user = users.find(u => u.id === editingId);
-        Object.assign(user, { name, username, phone, status: active ? 'ACTIVE' : 'DISABLED' });
+    try {
+        if (isNew) {
+            user = await sendJson('POST', '/api/admin/users', body);
+            users.push(user);
+        } else {
+            const saved = await sendJson('PUT', `/api/admin/users/${editingId}`, body);
+            user = users.find(u => u.id === editingId);
+            Object.assign(user, saved);
+        }
+    } catch (error) {
+        showError(error.message);
+        return;
     }
 
-    // Later: POST or PUT /api/schedules
+    // Tracking settings: still kept in the browser for now (later: POST or PUT /api/schedules)
     const data = { startTime: start, endTime: end, days: days.join(','), frequency, enabled: scheduleOn };
     const existing = schedules.find(s => s.userId === user.id);
     if (existing) Object.assign(existing, data);
