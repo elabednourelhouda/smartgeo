@@ -37,7 +37,7 @@ function showToast(text) {
 
 // ===== 1. Load users + schedules + positions (fake files for now) =====
 Promise.all([
-    fetch('/mock/users.json').then(r => r.json()),             // later: GET /api/admin/users
+    fetch('/api/admin/users').then(r => r.json()),             // later: GET /api/admin/users
     fetch('/mock/schedules.json').then(r => r.json()),         // later: GET /api/schedules
     fetch('/mock/positions-latest.json').then(r => r.json())   // later: GET /api/positions/latest
 ]).then(([u, s, p]) => {
