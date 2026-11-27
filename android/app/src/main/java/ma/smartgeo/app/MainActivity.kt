@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import ma.smartgeo.app.ui.screens.LoginScreen
@@ -19,7 +20,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             SmartGeoTheme {
                 // null = not logged in -> login screen; otherwise -> the app with its 4 tabs
-                var userName by rememberSaveable { mutableStateOf<String?>(null) }
+                var userName by remember { mutableStateOf<String?>(null) }
 
                 val name = userName
                 if (name == null) {

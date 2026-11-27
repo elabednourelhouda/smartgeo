@@ -9,10 +9,12 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 // Talks to the SmartGeo Spring Boot server.
-// From the emulator, 10.0.2.2 = the PC where the server runs (allowed in network_security_config.xml).
+// "localhost" works thanks to the adb tunnel: run this once after each emulator start
+//   adb reverse tcp:8080 tcp:8080
+// (allowed in network_security_config.xml). Without the tunnel, use "http://10.0.2.2:8080".
 object ApiClient {
 
-    const val BASE_URL = "http://10.0.2.2:8080"
+    const val BASE_URL = "http://localhost:8080"
 
     /** JWT token received at login, sent with every call ("Authorization: Bearer ..."). */
     @Volatile

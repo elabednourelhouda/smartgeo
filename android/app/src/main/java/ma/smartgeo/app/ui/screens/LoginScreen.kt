@@ -19,6 +19,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -28,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,7 +44,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import ma.smartgeo.app.R
+import ma.smartgeo.app.data.AppData
 import ma.smartgeo.app.ui.theme.BlueDeep
 import ma.smartgeo.app.ui.theme.BlushBg
 import ma.smartgeo.app.ui.theme.Cornflower
@@ -55,11 +59,14 @@ import ma.smartgeo.app.ui.theme.SmartGeoTheme
 
 @Composable
 fun LoginScreen(onLoggedIn: (String) -> Unit) {
+    val scope = rememberCoroutineScope()
+
     // What the user types (Compose redraws the screen when these change)
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var loading by remember { mutableStateOf(false) }
 
     // Same field style as the web: 8 dp corners, silver border, cornflower when focused
     val fieldShape = RoundedCornerShape(8.dp)
@@ -69,6 +76,25 @@ fun LoginScreen(onLoggedIn: (String) -> Unit) {
         focusedLabelColor = BlueDeep,
         cursorColor = BlueDeep
     )
+
+    // Asks the repository (real server or fake data, see AppData)
+    fun login() {
+        if (username.isBlank() || password.isBlank()) {
+            error = "Saisissez votre identifiant et votre mot de passe."
+            return
+        }
+        loading = true
+        error = null
+        scope.launch {
+            val user = AppData.repository.login(username.trim(), password)
+            loading = false
+            if (user != null) {
+                onLoggedIn(user.name)
+            } else {
+                error = "Identifiant ou mot de passe incorrect (ou serveur injoignable)."
+            }
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -161,23 +187,19 @@ fun LoginScreen(onLoggedIn: (String) -> Unit) {
 
         // ===== Button =====
         Button(
-            onClick = {
-                // FAKE login for now. Later: Malak's repository calls POST /api/auth/login
-                when {
-                    username.isBlank() || password.isBlank() ->
-                        error = "Saisissez votre identifiant et votre mot de passe."
-                    password.length < 4 ->
-                        error = "Identifiant ou mot de passe incorrect."
-                    else -> onLoggedIn(username.trim())
-                }
-            },
+            onClick = { login() },
+            enabled = !loading,
             shape = RoundedCornerShape(8.dp),
             colors = ButtonDefaults.buttonColors(containerColor = Cornflower, contentColor = Color.White),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp)
         ) {
-            Text("Se connecter", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            if (loading) {
+                CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
+            } else {
+                Text("Se connecter", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            }
         }
 
         Spacer(Modifier.height(40.dp))
