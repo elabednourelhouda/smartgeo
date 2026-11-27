@@ -1,10 +1,11 @@
-const ADMIN_ID = 1;   // the logged-in admin (will come from the session later)
+let ADMIN_ID = null;       // the logged-in admin (read from /api/auth/me)
 
 let conversations = [];
-let messages = [];
+let messages = [];         // messages of the open conversation
 let activeUserId = null;
 let pendingFile = null;    // file chosen with the paperclip, not sent yet
-let typingUserId = null;   // who is "typing…" right now
+
+const REFRESH_MS = 10000;  // check for new messages every 10 s (until the WebSocket is plugged in)
 
 // ===== Helpers =====
 const $ = id => document.getElementById(id);
@@ -13,6 +14,7 @@ const time = iso => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit',
 const sameDay = (a, b) => a.toDateString() === b.toDateString();
 
 function shortDate(iso) {
+    if (!iso) return '';
     return sameDay(new Date(iso), new Date())
         ? time(iso)
         : new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
@@ -33,26 +35,75 @@ function escapeHtml(text) {
 const fileNameOf = msg => msg.fileName || decodeURIComponent(msg.fileUrl.split('/').pop());
 const isImage = name => /\.(png|jpe?g|gif|webp)$/i.test(name);
 
-// ===== 1. Load conversations + messages (fake files for now) =====
+// ===== Talking to the server =====
+// CSRF security code, required by the server for PUT / POST
+function csrfHeaders() {
+    const headers = {};
+    const token = document.querySelector('meta[name="_csrf"]')?.content;
+    const header = document.querySelector('meta[name="_csrf_header"]')?.content;
+    if (token && header) headers[header] = token;
+    return headers;
+}
+
+async function getJson(url) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`Erreur ${response.status}`);
+    return response.json();
+}
+
+async function errorMessage(response) {
+    if (response.status === 403) return 'Session expirée : reconnectez-vous.';
+    if (response.status === 413) return 'Fichier trop volumineux (10 Mo maximum).';
+    try {
+        const data = await response.json();
+        if (data.message) return data.message;
+    } catch {
+        // the answer was not JSON: use the generic message below
+    }
+    return `Erreur ${response.status}`;
+}
+
+// ===== 1. Load who I am + the conversations =====
 Promise.all([
-    fetch('/mock/conversations.json').then(r => r.json()),   // later: GET /api/conversations
-    fetch('/mock/messages.json').then(r => r.json())         // later: GET /api/messages?userId=...
-]).then(([c, m]) => {
+    getJson('/api/auth/me'),
+    getJson('/api/conversations')
+]).then(([me, c]) => {
+    ADMIN_ID = me.id;
     conversations = c;
-    messages = m;
     renderList();
+    setInterval(refresh, REFRESH_MS);
 })
     // Plan B: if loading fails, say it instead of staying on "Chargement…"
     .catch(() => {
         $('conv-list').innerHTML = '<p class="conv-empty">Impossible de charger les conversations.</p>';
     });
 
+// Every 10 s: new messages, read receipts (✓✓), unread counters
+async function refresh() {
+    try {
+        conversations = await getJson('/api/conversations');
+        if (activeUserId !== null) {
+            const fresh = await getJson(`/api/messages?userId=${activeUserId}`);
+            const changed = fresh.length !== messages.length
+                || fresh.some((m, i) => m.readAt !== messages[i]?.readAt);
+            messages = fresh;
+            if (messages.some(m => m.senderId === activeUserId && !m.readAt)) {
+                await markRead(activeUserId);   // the conversation is open on screen
+            }
+            if (changed) renderChat();
+        }
+        renderList();
+    } catch {
+        // network hiccup: we simply try again at the next refresh
+    }
+}
+
 // ===== 2. Conversation list (left) =====
 function renderList() {
     const filter = $('conv-search').value.trim().toLowerCase();
     const items = conversations
         .filter(c => c.userName.toLowerCase().includes(filter))
-        .sort((a, b) => new Date(b.lastSentAt) - new Date(a.lastSentAt));
+        .sort((a, b) => (b.lastSentAt ? new Date(b.lastSentAt) : 0) - (a.lastSentAt ? new Date(a.lastSentAt) : 0));
 
     $('conv-list').innerHTML = items.length === 0
         ? '<p class="conv-empty">Aucune conversation trouvée.</p>'
@@ -65,7 +116,7 @@ function renderList() {
                         <span class="conv-time">${shortDate(c.lastSentAt)}</span>
                     </span>
                     <span class="conv-bottom">
-                        <span class="conv-preview">${escapeHtml(c.lastMessage)}</span>
+                        <span class="conv-preview">${c.lastMessage ? escapeHtml(c.lastMessage) : 'Nouvelle conversation'}</span>
                         ${c.unreadCount > 0 ? `<span class="notif">${c.unreadCount}</span>` : ''}
                     </span>
                 </span>
@@ -74,31 +125,47 @@ function renderList() {
 $('conv-search').addEventListener('input', renderList);
 
 // ===== 3. Open a conversation =====
-function openConversation(userId) {
+async function openConversation(userId) {
     activeUserId = userId;
     const conv = conversations.find(c => c.userId === userId);
-
-    // Opening = reading: reset the unread counter (later: tell the server)
-    conv.unreadCount = 0;
-    messages.filter(m => m.senderId === userId && !m.readAt)
-        .forEach(m => m.readAt = new Date().toISOString());
 
     $('chat-empty').classList.add('d-none');
     $('chat').classList.remove('d-none');
     $('chat-avatar').textContent = initials(conv.userName);
     $('chat-name').textContent = conv.userName;
     $('chat-sub').textContent = `ID ${conv.userId}`;
-
+    $('chat-body').innerHTML = '<p class="conv-empty">Chargement…</p>';
+    removeAttachment();
     renderList();
-    renderChat();
+
+    try {
+        messages = await getJson(`/api/messages?userId=${userId}`);
+        if (conv.unreadCount > 0) await markRead(userId);   // opening = reading
+        renderList();
+        renderChat();
+    } catch {
+        $('chat-body').innerHTML = '<p class="conv-empty">Impossible de charger les messages.</p>';
+    }
     $('chat-input').focus();
+}
+
+async function markRead(userId) {
+    const response = await fetch(`/api/messages/read?userId=${userId}`, { method: 'PUT', headers: csrfHeaders() });
+    if (!response.ok) return;
+    const conv = conversations.find(c => c.userId === userId);
+    if (conv) conv.unreadCount = 0;
+    const now = new Date().toISOString();
+    messages.filter(m => m.senderId === userId && !m.readAt).forEach(m => m.readAt = now);
 }
 
 // ===== 4. Messages (right) =====
 function renderChat() {
-    const thread = messages
-        .filter(m => m.senderId === activeUserId || m.receiverId === activeUserId)
-        .sort((a, b) => new Date(a.sentAt) - new Date(b.sentAt));
+    const thread = [...messages].sort((a, b) => new Date(a.sentAt) - new Date(b.sentAt));
+
+    if (thread.length === 0) {
+        $('chat-body').innerHTML = '<p class="conv-empty">Aucun message pour l\'instant. Écrivez le premier !</p>';
+        return;
+    }
 
     let html = '';
     let lastDay = '';
@@ -112,14 +179,14 @@ function renderChat() {
 
         const mine = m.senderId === ADMIN_ID;
 
-        // Attachment: image preview (for files just picked) or a file chip
+        // Attachment: image preview or a file chip
         let file = '';
         if (m.fileUrl) {
             const name = fileNameOf(m);
-            file = isImage(name) && m.fileUrl.startsWith('blob:')
+            file = isImage(name)
                 ? `<a href="${m.fileUrl}" target="_blank"><img src="${m.fileUrl}" class="chat-img" alt="${escapeHtml(name)}"></a>`
                 : `<a href="${m.fileUrl}" target="_blank" class="chat-file">
-                       <i class="bi ${isImage(name) ? 'bi-image' : 'bi-file-earmark-text'}"></i><span>${escapeHtml(name)}</span>
+                       <i class="bi bi-file-earmark-text"></i><span>${escapeHtml(name)}</span>
                    </a>`;
         }
 
@@ -135,11 +202,6 @@ function renderChat() {
                 </div>
             </div>`;
     });
-
-    // "…" bubble while the user is typing
-    if (typingUserId === activeUserId) {
-        html += '<div class="bubble-row theirs"><div class="bubble typing"><span></span><span></span><span></span></div></div>';
-    }
 
     $('chat-body').innerHTML = html;
     $('chat-body').scrollTop = $('chat-body').scrollHeight;   // scroll to the latest message
@@ -165,6 +227,12 @@ function removeAttachment() {
     $('chat-file').value = '';
     renderAttachment();
 }
+// Show an error just above the message box
+function showSendError(text) {
+    const box = $('chat-attachment');
+    box.classList.remove('d-none');
+    box.innerHTML = `<i class="bi bi-exclamation-circle"></i><span>${escapeHtml(text)}</span>`;
+}
 
 // ===== 6. Send a message =====
 // Enter = send, Shift + Enter = new line
@@ -175,61 +243,35 @@ $('chat-input').addEventListener('keydown', event => {
     }
 });
 
-$('chat-form').addEventListener('submit', event => {
+$('chat-form').addEventListener('submit', async event => {
     event.preventDefault();
     const text = $('chat-input').value.trim();
     if (!text && !pendingFile) return;   // nothing to send
 
-    // Later: POST /api/messages (multipart if there is a file)
-    const msg = {
-        id: Date.now(), senderId: ADMIN_ID, receiverId: activeUserId, content: text,
-        fileUrl: pendingFile ? URL.createObjectURL(pendingFile) : null,
-        fileName: pendingFile ? pendingFile.name : null,
-        sentAt: new Date().toISOString(), readAt: null
-    };
-    messages.push(msg);
-    updateConversation(activeUserId, text || `Pièce jointe : ${msg.fileName}`, msg.sentAt);
+    // Form data: text and/or file (the file is uploaded to the server)
+    const form = new FormData();
+    form.append('receiverId', activeUserId);
+    if (text) form.append('content', text);
+    if (pendingFile) form.append('file', pendingFile);
 
-    $('chat-input').value = '';
-    removeAttachment();
-    renderList();
-    renderChat();
+    try {
+        const response = await fetch('/api/messages', { method: 'POST', headers: csrfHeaders(), body: form });
+        if (!response.ok) throw new Error(await errorMessage(response));
+        const msg = await response.json();
 
-    simulateReply(activeUserId, msg);
+        messages.push(msg);
+        updateConversation(activeUserId, text || `Pièce jointe : ${msg.fileName}`, msg.sentAt);
+        $('chat-input').value = '';
+        removeAttachment();
+        renderList();
+        renderChat();
+    } catch (error) {
+        showSendError(error.message);
+    }
 });
 
 function updateConversation(userId, preview, sentAt) {
     const conv = conversations.find(c => c.userId === userId);
     conv.lastMessage = preview;
     conv.lastSentAt = sentAt;
-}
-
-// ===== 7. SIMULATION of the user's reply (until Malak's backend + WebSocket exist) =====
-const REPLIES = ['Bien reçu, merci.', "D'accord, je m'en occupe.", 'Je vous tiens au courant.', 'Parfait, merci !'];
-
-function simulateReply(userId, sentMsg) {
-    // 1.2 s: the user reads the message (✓✓) and starts typing (…)
-    setTimeout(() => {
-        sentMsg.readAt = new Date().toISOString();
-        typingUserId = userId;
-        if (userId === activeUserId) renderChat();
-    }, 1200);
-
-    // 3.2 s: the reply arrives
-    setTimeout(() => {
-        typingUserId = null;
-        const isOpen = userId === activeUserId;
-        const reply = {
-            id: Date.now(), senderId: userId, receiverId: ADMIN_ID,
-            content: REPLIES[Math.floor(Math.random() * REPLIES.length)],
-            fileUrl: null, sentAt: new Date().toISOString(),
-            readAt: isOpen ? new Date().toISOString() : null
-        };
-        messages.push(reply);
-        updateConversation(userId, reply.content, reply.sentAt);
-        if (!isOpen) conversations.find(c => c.userId === userId).unreadCount++;
-
-        renderList();
-        if (isOpen) renderChat();
-    }, 3200);
 }
