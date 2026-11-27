@@ -44,7 +44,7 @@ public class LocationRequestController {
     }
 
     @PutMapping("/{id}/status")
-    public LocationRequestResponse updateStatus(@PathVariable Long id,
+    public LocationRequestResponse updateStatus(@PathVariable("id") Long id,
                                                 @RequestBody LocationRequestBodies.StatusUpdate body,
                                                 Principal principal) {
         return requestService.updateStatus(current(principal), id, body);
