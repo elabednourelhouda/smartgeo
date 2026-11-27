@@ -34,3 +34,6 @@ build/
 
 ### H2 database files (each PC has its own) ###
 /data/
+
+### Uploaded attachments (each PC has its own) ###
+/uploads/
