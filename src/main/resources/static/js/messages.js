@@ -53,7 +53,7 @@ async function getJson(url) {
 
 async function errorMessage(response) {
     if (response.status === 403) return 'Session expirée : reconnectez-vous.';
-    if (response.status === 413) return 'Fichier trop volumineux (10 Mo maximum).';
+    if (response.status === 413) return 'Fichier trop volumineux (8 Mo maximum).';
     try {
         const data = await response.json();
         if (data.message) return data.message;
