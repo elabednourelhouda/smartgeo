@@ -66,7 +66,7 @@ async function sendJson(method, url, body) {
 // ===== 1. Load users + schedules + positions =====
 Promise.all([
     fetch('/api/admin/users').then(r => r.json()),
-    fetch('/mock/schedules.json').then(r => r.json()),         // later: GET /api/schedules
+    fetch('/api/schedules').then(r => r.json()),
     fetch('/mock/positions-latest.json').then(r => r.json())   // later: GET /api/positions/latest (Malak)
 ]).then(([u, s, p]) => {
     users = u;
@@ -205,7 +205,7 @@ function showError(text) {
 }
 function hideError() { $('form-error').classList.add('d-none'); }
 
-// ===== 5. Save the form (user saved on the server) =====
+// ===== 5. Save the form (user + tracking settings saved on the server) =====
 $('user-form').addEventListener('submit', async event => {
     event.preventDefault();
 
@@ -233,7 +233,7 @@ $('user-form').addEventListener('submit', async event => {
     if (scheduleOn && start >= end) { showError("L'heure de fin doit être après l'heure de début."); return; }
     if (scheduleOn && days.length === 0) { showError('Choisissez au moins un jour.'); return; }
 
-    // Save the user on the server (the password is sent once, stored encrypted, never sent back)
+    // 1) Save the user (the password is sent once, stored encrypted, never sent back)
     const body = { name, username, phone, password, status: active ? 'ACTIVE' : 'DISABLED' };
     let user;
     try {
@@ -250,11 +250,20 @@ $('user-form').addEventListener('submit', async event => {
         return;
     }
 
-    // Tracking settings: still kept in the browser for now (later: POST or PUT /api/schedules)
-    const data = { startTime: start, endTime: end, days: days.join(','), frequency, enabled: scheduleOn };
+    // 2) Save the tracking settings
+    const data = { userId: user.id, startTime: start, endTime: end, days: days.join(','), frequency, enabled: scheduleOn };
     const existing = schedules.find(s => s.userId === user.id);
-    if (existing) Object.assign(existing, data);
-    else schedules.push({ id: Date.now(), userId: user.id, ...data });
+    try {
+        if (existing) {
+            Object.assign(existing, await sendJson('PUT', `/api/schedules/${existing.id}`, data));
+        } else {
+            schedules.push(await sendJson('POST', '/api/schedules', data));
+        }
+    } catch (error) {
+        render();
+        showError(`Utilisateur enregistré, mais pas les paramètres de suivi : ${error.message}`);
+        return;
+    }
 
     closePanel();
     render();
