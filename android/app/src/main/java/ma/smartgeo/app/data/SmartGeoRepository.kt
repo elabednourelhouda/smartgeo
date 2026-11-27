@@ -3,7 +3,9 @@ package ma.smartgeo.app.data
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import org.json.JSONException
 import org.json.JSONObject
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.time.Duration
@@ -37,7 +39,7 @@ interface SmartGeoRepository {
     suspend fun getSettings(): AppSettings
     suspend fun saveSettings(settings: AppSettings): AppSettings
 
-    // "Aller à une adresse" (search: later Nominatim, by Malak; route: OSRM)
+    // "Aller à une adresse" (search: Nominatim, see Nominatim.kt; route: OSRM)
     suspend fun searchAddress(query: String): List<Place>
     suspend fun getRoute(to: Place): Route
 }
@@ -84,7 +86,7 @@ class FakeRepository : SmartGeoRepository {
         AppNotification(3, "Suivi programmé", "Le partage automatique a démarré à 08:00.", minutesAgo(180), read = true)
     )
 
-    // A few well-known places in Casablanca, to test the search
+    // A few well-known places in Casablanca: backup search when there is no internet
     private val places = listOf(
         Place("Gare Casa-Port", "Boulevard Mohammed V, Casablanca", 33.5996, -7.6128),
         Place("Twin Center", "Boulevard Zerktouni, Maârif, Casablanca", 33.5893, -7.6326),
@@ -171,9 +173,19 @@ class FakeRepository : SmartGeoRepository {
         return settings
     }
 
-    // Later (Malak): Nominatim search
+    // REAL address search with Nominatim (OpenStreetMap), limited to Morocco.
+    // No internet or Nominatim unavailable: search in the 5 local places, so the screen never breaks.
     override suspend fun searchAddress(query: String): List<Place> {
-        delay(500)
+        return try {
+            Nominatim.search(query)
+        } catch (e: IOException) {
+            localSearch(query)
+        } catch (e: JSONException) {
+            localSearch(query)
+        }
+    }
+
+    private fun localSearch(query: String): List<Place> {
         val q = query.lowercase()
         return places.filter { it.name.lowercase().contains(q) || it.address.lowercase().contains(q) }
     }
