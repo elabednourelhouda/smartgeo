@@ -130,7 +130,7 @@ fun AddressScreen(onBack: () -> Unit) {
                         CircularProgressIndicator(color = Cornflower)
                     }
                     list == null -> Text(
-                        "Tapez une adresse puis lancez la recherche.\nExemples : gare, twin, mall, mosquée, parc.",
+                        "Tapez une adresse puis lancez la recherche.\nExemples : Twin Center, gare Casa Voyageurs, Mosquée Hassan II.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = Graphite
                     )
