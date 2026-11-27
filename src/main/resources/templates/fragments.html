@@ -13,6 +13,7 @@
     <link th:href="@{/css/app.css}" rel="stylesheet">
     <meta name="_csrf" th:content="${_csrf.token}">
     <meta name="_csrf_header" th:content="${_csrf.headerName}">
+    <script src="/js/sidebar.js" defer></script>
 </head>
 
 <body>
@@ -33,7 +34,7 @@
         <li><a href="/map"       class="nav-link" th:classappend="${active == 'map'} ? 'active'"><i class="bi bi-map"></i>Carte</a></li>
         <li><a href="/trips"     class="nav-link" th:classappend="${active == 'trips'} ? 'active'"><i class="bi bi-signpost-split"></i>Trajets</a></li>
         <li><a href="/requests"  class="nav-link" th:classappend="${active == 'requests'} ? 'active'"><i class="bi bi-crosshair"></i>Demandes</a></li>
-        <li><a href="/messages"  class="nav-link" th:classappend="${active == 'messages'} ? 'active'"><i class="bi bi-chat-dots"></i>Messagerie<span class="notif">4</span></a></li>
+        <li><a href="/messages"  class="nav-link" th:classappend="${active == 'messages'} ? 'active'"><i class="bi bi-chat-dots"></i>Messagerie<span class="notif d-none" id="sidebar-unread"></span></a></li>
         <li><a href="/users"     class="nav-link" th:classappend="${active == 'users'} ? 'active'"><i class="bi bi-people"></i>Utilisateurs</a></li>
     </ul>
 </nav>
