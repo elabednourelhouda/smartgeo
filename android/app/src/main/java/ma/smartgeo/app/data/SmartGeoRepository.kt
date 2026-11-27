@@ -30,7 +30,7 @@ interface SmartGeoRepository {
     suspend fun updateSchedule(schedule: Schedule): Schedule
 
     suspend fun getMessages(): List<Message>
-    suspend fun sendMessage(content: String, fileName: String? = null): Message
+    suspend fun sendMessage(content: String, fileName: String? = null, fileBytes: ByteArray? = null): Message
     suspend fun markMessagesAsRead()
 
     suspend fun getLastLocationRequest(): LocationRequest?
@@ -44,13 +44,16 @@ interface SmartGeoRepository {
     suspend fun getRoute(to: Place): Route
 }
 
-// ===== The ONE line to change when Malak's real repository is ready =====
+// ===== Which data the app uses =====
 object AppData {
-    val repository: SmartGeoRepository = FakeRepository()
-    // later: val repository: SmartGeoRepository = RealRepository()
+    // true  = the REAL Spring Boot server (it must be running on the PC: IntelliJ → Run)
+    // false = fake data in memory (works without the server)
+    private const val USE_REAL_SERVER = true
+
+    val repository: SmartGeoRepository = if (USE_REAL_SERVER) RealRepository() else FakeRepository()
 }
 
-// ===== FAKE version, with data in memory (until Malak's backend exists) =====
+// ===== FAKE version, with data in memory (works without the server) =====
 class FakeRepository : SmartGeoRepository {
 
     private val adminId = 1L
@@ -139,8 +142,7 @@ class FakeRepository : SmartGeoRepository {
         return messages.sortedBy { it.sentAt }
     }
 
-    // Later (Malak): POST /api/messages, multipart when there is a file
-    override suspend fun sendMessage(content: String, fileName: String?): Message {
+    override suspend fun sendMessage(content: String, fileName: String?, fileBytes: ByteArray?): Message {
         delay(300)
         val message = Message(System.currentTimeMillis(), me.id, adminId, content, fileName, Instant.now(), null)
         messages.add(message)

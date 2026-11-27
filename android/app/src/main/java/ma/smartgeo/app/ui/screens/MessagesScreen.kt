@@ -27,33 +27,32 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import ma.smartgeo.app.data.AppData
 import ma.smartgeo.app.data.Message
 import ma.smartgeo.app.ui.theme.*
-import java.time.Instant
+import java.io.IOException
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private const val ADMIN_ID = 1L
-private val REPLIES = listOf(
-    "Bien reçu, merci.",
-    "D'accord, merci pour l'information.",
-    "Parfait, bon courage !",
-    "Je regarde ça tout de suite."
-)
+private const val REFRESH_MS = 10_000L                 // check for new messages every 10 s
+private const val MAX_FILE_BYTES = 8 * 1024 * 1024     // same limit as the server (8 MB)
 
-// One line in the conversation: a day separator, a message, or "is typing…"
+// One line in the conversation: a day separator or a message
 private sealed interface ChatRow {
     data class Day(val label: String) : ChatRow
     data class Msg(val message: Message) : ChatRow
-    data object Typing : ChatRow
 }
+
+// The file chosen with 📎, not sent yet
+private class PickedFile(val uri: Uri, val name: String)
 
 @Composable
 fun MessagesScreen() {
@@ -64,23 +63,33 @@ fun MessagesScreen() {
     val messages = remember { mutableStateListOf<Message>() }
     var loaded by remember { mutableStateOf(false) }
     var text by rememberSaveable { mutableStateOf("") }
-    var attachment by remember { mutableStateOf<String?>(null) }   // name of the chosen file
-    var adminTyping by remember { mutableStateOf(false) }
+    var attachment by remember { mutableStateOf<PickedFile?>(null) }
+    var sending by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
 
     // 📎 Opens the phone's file picker (photos, PDF…)
     val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) attachment = fileNameOf(context, uri)
+        if (uri != null) attachment = PickedFile(uri, fileNameOf(context, uri))
     }
 
-    // Load the conversation once, and mark the admin's messages as read
+    // Load the conversation, mark the admin's messages as read, then check for new ones every 10 s
     LaunchedEffect(Unit) {
         repo.markMessagesAsRead()
         messages.addAll(repo.getMessages())
         loaded = true
+        while (true) {
+            delay(REFRESH_MS)
+            val fresh = repo.getMessages()
+            if (fresh.isNotEmpty() && fresh != messages.toList()) {
+                messages.clear()
+                messages.addAll(fresh)
+                repo.markMessagesAsRead()
+            }
+        }
     }
 
-    // Build the rows: day separators + messages (+ "typing…" at the end)
+    // Build the rows: day separators + messages
     val zone = ZoneId.systemDefault()
     val rows = buildList {
         var lastDay: LocalDate? = null
@@ -92,7 +101,6 @@ fun MessagesScreen() {
             }
             add(ChatRow.Msg(m))
         }
-        if (adminTyping) add(ChatRow.Typing)
     }
 
     // Always scroll to the latest message
@@ -103,23 +111,26 @@ fun MessagesScreen() {
     fun send() {
         val content = text.trim()
         val file = attachment
-        if (content.isEmpty() && file == null) return   // nothing to send
-        text = ""
-        attachment = null
+        if ((content.isEmpty() && file == null) || sending) return   // nothing to send
+        sending = true
+        error = null
         scope.launch {
-            val sent = repo.sendMessage(content, file)
-            messages.add(sent)
-
-            // ===== SIMULATION of the admin's answer (until Malak's backend + WebSocket) =====
-            delay(1200)
-            val index = messages.indexOfFirst { it.id == sent.id }
-            if (index >= 0) messages[index] = messages[index].copy(readAt = Instant.now())   // ✓✓
-            adminTyping = true
-            delay(2000)
-            adminTyping = false
-            messages.add(
-                Message(System.currentTimeMillis(), ADMIN_ID, sent.senderId, REPLIES.random(), null, Instant.now(), Instant.now())
-            )
+            try {
+                // Read the file's content (on a background thread)
+                val bytes = file?.let { readBytes(context, it.uri) }
+                if (bytes != null && bytes.size > MAX_FILE_BYTES) {
+                    error = "Fichier trop volumineux (8 Mo maximum)."
+                } else {
+                    val sent = repo.sendMessage(content, file?.name, bytes)
+                    messages.add(sent)
+                    text = ""
+                    attachment = null
+                }
+            } catch (e: IOException) {
+                error = e.message ?: "Envoi impossible. Vérifiez la connexion."
+            } finally {
+                sending = false
+            }
         }
     }
 
@@ -156,10 +167,15 @@ fun MessagesScreen() {
                 .fillMaxWidth()
                 .background(Color(0xFFFCFCFD))
         ) {
-            if (!loaded) {
-                CircularProgressIndicator(color = Cornflower, modifier = Modifier.align(Alignment.Center))
-            } else {
-                LazyColumn(
+            when {
+                !loaded -> CircularProgressIndicator(color = Cornflower, modifier = Modifier.align(Alignment.Center))
+                messages.isEmpty() -> Text(
+                    "Aucun message pour l'instant.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Graphite,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+                else -> LazyColumn(
                     state = listState,
                     contentPadding = PaddingValues(12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -169,7 +185,6 @@ fun MessagesScreen() {
                         when (row) {
                             is ChatRow.Day -> DaySeparator(row.label)
                             is ChatRow.Msg -> Bubble(row.message)
-                            ChatRow.Typing -> TypingBubble()
                         }
                     }
                 }
@@ -178,8 +193,18 @@ fun MessagesScreen() {
 
         HorizontalDivider(color = Line)
 
+        // ===== Error (if sending failed) =====
+        error?.let {
+            Text(
+                it,
+                color = RaspberryDeep,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp)
+            )
+        }
+
         // ===== Chosen file (before sending) =====
-        attachment?.let { name ->
+        attachment?.let { picked ->
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -189,7 +214,7 @@ fun MessagesScreen() {
             ) {
                 Icon(Icons.Outlined.AttachFile, contentDescription = null, tint = BlueDeep, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
-                Text(name, color = BlueDeep, style = MaterialTheme.typography.labelMedium)
+                Text(picked.name, color = BlueDeep, style = MaterialTheme.typography.labelMedium)
                 IconButton(onClick = { attachment = null }, modifier = Modifier.size(32.dp)) {
                     Icon(Icons.Outlined.Close, contentDescription = "Retirer le fichier", tint = BlueDeep, modifier = Modifier.size(16.dp))
                 }
@@ -228,11 +253,16 @@ fun MessagesScreen() {
             Spacer(Modifier.width(8.dp))
             IconButton(
                 onClick = { send() },
+                enabled = !sending,
                 modifier = Modifier
                     .size(52.dp)
                     .background(BlueDeep, RoundedCornerShape(8.dp))
             ) {
-                Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = "Envoyer", tint = Color.White)
+                if (sending) {
+                    CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+                } else {
+                    Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = "Envoyer", tint = Color.White)
+                }
             }
         }
     }
@@ -321,21 +351,6 @@ private fun Bubble(m: Message) {
     }
 }
 
-// ===== "L'administrateur écrit…" =====
-@Composable
-private fun TypingBubble() {
-    Text(
-        text = "L'administrateur écrit…",
-        style = MaterialTheme.typography.bodySmall,
-        fontStyle = FontStyle.Italic,
-        color = Graphite,
-        modifier = Modifier
-            .border(1.dp, Line, RoundedCornerShape(14.dp, 14.dp, 14.dp, 4.dp))
-            .background(PageWhite, RoundedCornerShape(14.dp, 14.dp, 14.dp, 4.dp))
-            .padding(horizontal = 12.dp, vertical = 8.dp)
-    )
-}
-
 // ===== Helpers =====
 private fun dayLabel(day: LocalDate): String {
     val today = LocalDate.now()
@@ -351,4 +366,10 @@ private fun fileNameOf(context: Context, uri: Uri): String =
     context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
         val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
         if (index >= 0 && cursor.moveToFirst()) cursor.getString(index) else null
-    } ?: "pièce-jointe"
+    } ?: "piece-jointe"
+
+// Reads the picked file's content, on a background thread
+private suspend fun readBytes(context: Context, uri: Uri): ByteArray = withContext(Dispatchers.IO) {
+    context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+        ?: throw IOException("Impossible de lire le fichier.")
+}
