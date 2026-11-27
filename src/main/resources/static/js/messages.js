@@ -154,7 +154,7 @@ async function markRead(userId) {
     if (!response.ok) return;
     const conv = conversations.find(c => c.userId === userId);
     if (conv) conv.unreadCount = 0;
-    window.refreshUnreadBadge?.();   // update the sidebar badge right away
+    void window.refreshUnreadBadge?.();   // update the sidebar badge right away // update the sidebar badge right away
     const now = new Date().toISOString();
     messages.filter(m => m.senderId === userId && !m.readAt).forEach(m => m.readAt = now);
 }

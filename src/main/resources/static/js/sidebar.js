@@ -16,6 +16,6 @@
     }
 
     window.refreshUnreadBadge = refreshUnreadBadge;   // so the Messagerie page can update it right away
-    refreshUnreadBadge();
+    void refreshUnreadBadge();   // runs in the background, no need to wait
     setInterval(refreshUnreadBadge, 15000);
 })();
