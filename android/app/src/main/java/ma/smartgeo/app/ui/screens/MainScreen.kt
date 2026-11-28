@@ -11,8 +11,11 @@ import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -21,7 +24,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import ma.smartgeo.app.data.AppData
 import ma.smartgeo.app.ui.theme.*
+
+private const val ADMIN_ID = 1L
+private const val BADGE_REFRESH_MS = 10_000L
 
 // The 4 tabs of the bottom bar: French label + icon
 enum class Tab(val label: String, val icon: ImageVector) {
@@ -44,6 +52,15 @@ enum class SubPage(val title: String) {
 fun MainScreen(userName: String, onLogout: () -> Unit) {
     var currentTab by rememberSaveable { mutableStateOf(Tab.HOME) }
     var subPage by rememberSaveable { mutableStateOf<SubPage?>(null) }
+    var unread by remember { mutableIntStateOf(0) }
+
+    // Red badge on "Messages": real number of unread messages from the admin, refreshed every 10 s
+    LaunchedEffect(Unit) {
+        while (true) {
+            unread = AppData.repository.getMessages().count { it.senderId == ADMIN_ID && it.readAt == null }
+            delay(BADGE_REFRESH_MS)
+        }
+    }
 
     // Phone "back" button: close the secondary page first, then go back to Accueil
     BackHandler(enabled = subPage != null) { subPage = null }
@@ -62,9 +79,8 @@ fun MainScreen(userName: String, onLogout: () -> Unit) {
                 SubPage.NOTIFICATIONS -> NotificationsScreen(onBack = { subPage = null })
                 SubPage.SCHEDULE -> ScheduleScreen(onBack = { subPage = null })
                 SubPage.SETTINGS -> SettingsScreen(onBack = { subPage = null })
+                SubPage.PASSWORD -> PasswordScreen(onBack = { subPage = null })
                 SubPage.ADDRESS -> AddressScreen(onBack = { subPage = null })
-                // TEMPORARY: the other pages come in the next rounds
-                else -> SubPagePlaceholder(openPage.title, onBack = { subPage = null })
             }
         }
         return
@@ -80,11 +96,14 @@ fun MainScreen(userName: String, onLogout: () -> Unit) {
                     Tab.entries.forEach { tab ->
                         NavigationBarItem(
                             selected = currentTab == tab,
-                            onClick = { currentTab = tab },
+                            onClick = {
+                                currentTab = tab
+                                if (tab == Tab.MESSAGES) unread = 0   // opening Messages = reading
+                            },
                             icon = {
-                                if (tab == Tab.MESSAGES) {
+                                if (tab == Tab.MESSAGES && unread > 0) {
                                     BadgedBox(badge = {
-                                        Badge(containerColor = Raspberry, contentColor = Color.White) { Text("2") }
+                                        Badge(containerColor = Raspberry, contentColor = Color.White) { Text("$unread") }
                                     }) {
                                         Icon(tab.icon, contentDescription = null)
                                     }
@@ -118,7 +137,6 @@ fun MainScreen(userName: String, onLogout: () -> Unit) {
                     onOpenNotifications = { subPage = SubPage.NOTIFICATIONS },
                     onOpenMessages = { currentTab = Tab.MESSAGES }
                 )
-                // TEMPORARY page: comes last (map)
                 Tab.POSITION -> PositionScreen(onOpenAddress = { subPage = SubPage.ADDRESS })
                 Tab.MESSAGES -> MessagesScreen()
                 Tab.PROFILE -> ProfileScreen(
@@ -146,32 +164,6 @@ fun SubPageTopBar(title: String, onBack: () -> Unit) {
             Text(title, style = MaterialTheme.typography.titleLarge, color = Ink)
         }
         HorizontalDivider(color = Line)
-    }
-}
-
-@Composable
-private fun SubPagePlaceholder(title: String, onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize()) {
-        SubPageTopBar(title, onBack)
-        Text(
-            "Cette page viendra bientôt.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = Graphite,
-            modifier = Modifier.padding(24.dp)
-        )
-    }
-}
-
-@Composable
-private fun PlaceholderScreen(title: String, text: String) {
-    Column(
-        Modifier
-            .fillMaxSize()
-            .padding(24.dp)
-    ) {
-        Text(title, style = MaterialTheme.typography.headlineMedium, color = Ink)
-        Spacer(Modifier.height(8.dp))
-        Text(text, style = MaterialTheme.typography.bodyLarge, color = Graphite)
     }
 }
 
