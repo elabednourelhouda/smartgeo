@@ -33,9 +33,10 @@ public class DashboardService {
 
     @Transactional(readOnly = true)
     public DashboardResponse getDashboard(Long adminId) {
-        Instant limit = Instant.now().minus(STALE_AFTER);
+        Instant now = Instant.now();
         long total = 0;
         long sharing = 0;
+        long paused = 0;
         long stale = 0;
 
         for (User user : userRepository.findAll()) {
@@ -43,19 +44,16 @@ public class DashboardService {
                 continue; // disabled accounts are not counted
             }
             total++;
-            boolean recent = positionRepository.findTopByUserIdOrderByRecordedAtDesc(user.getId())
-                    .map(p -> p.getRecordedAt().isAfter(limit))
-                    .orElse(false);
-            if (recent) {
-                sharing++;
-            } else {
-                stale++;
+            String status = PositionService.sharingStatus(user,
+                    positionRepository.findTopByUserIdOrderByRecordedAtDesc(user.getId()).orElse(null), now);
+            switch (status) {
+                case "SHARING" -> sharing++;
+                case "PAUSED" -> paused++;
+                default -> stale++;
             }
         }
 
         long unread = messageRepository.countByReceiverIdAndReadAtIsNull(adminId);
-
-        // TODO: count paused users once User.sharingEnabled (branch malak/positions) is merged.
-        return new DashboardResponse(total, sharing, 0, stale, unread);
+        return new DashboardResponse(total, sharing, paused, stale, unread);
     }
 }
