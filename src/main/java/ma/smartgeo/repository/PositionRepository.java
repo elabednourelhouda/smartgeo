@@ -17,4 +17,7 @@ public interface PositionRepository extends JpaRepository<Position, Long> {
 
     /** Anti-duplicates: was this point already received? */
     boolean existsByUserIdAndRecordedAt(Long userId, Instant recordedAt);
+
+    /** Anti-duplicates: the point already received (when the phone re-sends after being offline). */
+    Optional<Position> findByUserIdAndRecordedAt(Long userId, Instant recordedAt);
 }
