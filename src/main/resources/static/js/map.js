@@ -15,7 +15,7 @@ const STATUS = {
 };
 
 // 4. Load the latest positions (fake file for now, Malak's API later)
-fetch('/mock/positions-latest.json')
+fetch('/api/positions/latest')
     .then(response => response.json())
     .then(positions => {
         const points = [];

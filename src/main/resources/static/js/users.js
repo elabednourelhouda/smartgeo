@@ -67,7 +67,7 @@ async function sendJson(method, url, body) {
 Promise.all([
     fetch('/api/admin/users').then(r => r.json()),
     fetch('/api/schedules').then(r => r.json()),
-    fetch('/mock/positions-latest.json').then(r => r.json())   // later: GET /api/positions/latest (Malak)
+    fetch('/api/positions/latest').then(r => r.json())   // later: GET /api/positions/latest (Malak)
 ]).then(([u, s, p]) => {
     users = u;
     schedules = s;

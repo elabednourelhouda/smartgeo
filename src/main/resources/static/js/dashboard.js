@@ -19,7 +19,7 @@ fetch('/api/admin/dashboard')
     .catch(error => console.error('Compteurs indisponibles :', error));
 
 // 2. Fill the "Dernières positions" table (same data as the map)
-fetch('/mock/positions-latest.json')
+fetch('/api/positions/latest')
     .then(response => response.json())
     .then(positions => {
         // Most recent first
