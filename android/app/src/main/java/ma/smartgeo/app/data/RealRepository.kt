@@ -6,10 +6,9 @@ import java.io.IOException
 import java.time.Instant
 
 // ===== REAL version: talks to the Spring Boot server (routes in repartition-taches-malak-nora.md) =====
-// Positions (getSharingState / setSharing) still use fake data until Malak's positions API is merged.
 class RealRepository : SmartGeoRepository {
 
-    private val fake = FakeRepository()   // only for positions + route start point, for now
+    private val fake = FakeRepository()   // only for the route's start point, for now
     private var me: User? = null
     private var scheduleId: Long? = null
     private var settings = AppSettings(autoAnswerRequests = true, messageNotifications = true, requestNotifications = true)
@@ -42,11 +41,25 @@ class RealRepository : SmartGeoRepository {
         }
     }
 
-    // ----- Position sharing (later: Malak's /api/positions) -----
+    // ----- Position sharing (server: /api/positions/sharing) -----
 
-    override suspend fun getSharingState(): SharingState = fake.getSharingState()
+    override suspend fun getSharingState(): SharingState {
+        return try {
+            parseSharing(JSONObject(ApiClient.get("/api/positions/sharing")))
+        } catch (e: IOException) {
+            SharingState(status = SharingStatus.STALE, lastPosition = null)
+        }
+    }
 
-    override suspend fun setSharing(active: Boolean): SharingState = fake.setSharing(active)
+    // "Suspendre / Reprendre le partage": saved on the server (the admin's map turns purple / blue)
+    override suspend fun setSharing(active: Boolean): SharingState {
+        return try {
+            val body = JSONObject().put("enabled", active)
+            parseSharing(JSONObject(ApiClient.putJson("/api/positions/sharing", body)))
+        } catch (e: IOException) {
+            getSharingState()   // not saved: show what the server really has
+        }
+    }
 
     // ----- Tracking schedule -----
 
@@ -192,6 +205,24 @@ class RealRepository : SmartGeoRepository {
         sentAt = Instant.parse(o.getString("sentAt")),
         readAt = o.instantOrNull("readAt")
     )
+
+    // { sharingEnabled, sharingStatus, lastPosition: { latitude, longitude, accuracy, recordedAt, ... } | null }
+    private fun parseSharing(o: JSONObject): SharingState {
+        val status = when (o.getString("sharingStatus")) {
+            "SHARING" -> SharingStatus.SHARING
+            "PAUSED" -> SharingStatus.PAUSED
+            else -> SharingStatus.STALE
+        }
+        val last = if (o.isNull("lastPosition")) null else o.getJSONObject("lastPosition").let { p ->
+            Position(
+                latitude = p.getDouble("latitude"),
+                longitude = p.getDouble("longitude"),
+                accuracy = if (p.isNull("accuracy")) 0f else p.getDouble("accuracy").toFloat(),
+                recordedAt = Instant.parse(p.getString("recordedAt"))
+            )
+        }
+        return SharingState(status = status, lastPosition = last)
+    }
 
     private fun defaultSchedule() = Schedule(
         startTime = "08:00", endTime = "18:00",
