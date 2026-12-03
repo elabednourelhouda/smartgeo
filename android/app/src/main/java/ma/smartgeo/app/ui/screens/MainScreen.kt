@@ -26,6 +26,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import ma.smartgeo.app.data.AppData
+import androidx.compose.ui.platform.LocalContext
+import ma.smartgeo.app.data.ApiClient
+import ma.smartgeo.app.location.LocationTracker
 import ma.smartgeo.app.ui.theme.*
 
 private const val ADMIN_ID = 1L
@@ -53,6 +56,7 @@ fun MainScreen(userName: String, onLogout: () -> Unit) {
     var currentTab by rememberSaveable { mutableStateOf(Tab.HOME) }
     var subPage by rememberSaveable { mutableStateOf<SubPage?>(null) }
     var unread by remember { mutableIntStateOf(0) }
+    val context = LocalContext.current
 
     // Red badge on "Messages": real number of unread messages from the admin, refreshed every 10 s
     LaunchedEffect(Unit) {
@@ -141,7 +145,11 @@ fun MainScreen(userName: String, onLogout: () -> Unit) {
                 Tab.MESSAGES -> MessagesScreen()
                 Tab.PROFILE -> ProfileScreen(
                     onOpen = { page -> subPage = page },
-                    onLogout = onLogout
+                    onLogout = {
+                        LocationTracker.stop(context)   // logging out = the GPS stops
+                        ApiClient.token = null
+                        onLogout()
+                    }
                 )
             }
         }
