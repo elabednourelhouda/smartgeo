@@ -31,6 +31,7 @@ import ma.smartgeo.app.data.ApiClient
 import ma.smartgeo.app.location.LocationTracker
 import ma.smartgeo.app.data.SharingStatus
 import ma.smartgeo.app.location.RequestResponder
+import ma.smartgeo.app.location.PhoneNotifier
 import ma.smartgeo.app.ui.theme.*
 
 private const val ADMIN_ID = 1L
@@ -63,10 +64,13 @@ fun MainScreen(userName: String, onLogout: () -> Unit) {
     // Red badge on "Messages": real number of unread messages from the admin, refreshed every 10 s
     LaunchedEffect(Unit) {
         while (true) {
-            unread = AppData.repository.getMessages().count { it.senderId == ADMIN_ID && it.readAt == null }
+                        val messages = AppData.repository.getMessages()
+            unread = messages.count { it.senderId == ADMIN_ID && it.readAt == null }
+            PhoneNotifier.onMessages(context, messages)
             // Sharing paused: refuse the admin's position requests (the GPS service is off)
             if (AppData.repository.getSharingState().status == SharingStatus.PAUSED) {
-                RequestResponder.answerPending(sharingActive = false, autoAnswer = false, position = null)
+                                RequestResponder.answerPending(sharingActive = false, autoAnswer = false, position = null)
+                    .forEach { PhoneNotifier.onRequestAnswered(context, it) }
             }
             delay(BADGE_REFRESH_MS)
         }

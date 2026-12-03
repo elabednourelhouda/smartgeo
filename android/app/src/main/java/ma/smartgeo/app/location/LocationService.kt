@@ -180,6 +180,9 @@ class LocationService : Service() {
             while (isActive) {
                 val autoAnswer = AppData.repository.getSettings().autoAnswerRequests
                 RequestResponder.answerPending(sharingActive = true, autoAnswer = autoAnswer, position = lastPosition)
+                    .forEach { PhoneNotifier.onRequestAnswered(this@LocationService, it) }
+                // New messages from the admin → phone notification (even when the app is closed)
+                PhoneNotifier.onMessages(this@LocationService, AppData.repository.getMessages())
                 delay(REQUESTS_REFRESH_MS)
             }
         }
