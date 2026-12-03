@@ -25,6 +25,15 @@ function escapeHtml(text) {
     return div.innerHTML;
 }
 
+// CSRF security code, required by the server for POST
+function jsonHeaders() {
+    const headers = { 'Content-Type': 'application/json' };
+    const token = document.querySelector('meta[name="_csrf"]')?.content;
+    const header = document.querySelector('meta[name="_csrf_header"]')?.content;
+    if (token && header) headers[header] = token;
+    return headers;
+}
+
 function popupHtml(p, status) {
     const date = new Date(p.recordedAt).toLocaleString('fr-FR');
     const accuracy = p.accuracy == null ? '—' : `${Math.round(p.accuracy)} m`;
@@ -32,10 +41,44 @@ function popupHtml(p, status) {
         <strong>${escapeHtml(p.userName)}</strong> · ID ${p.userId}<br>
         <span class="status ${status.css}">${status.label}</span><br>
         Dernière transmission : ${date}<br>
-        Précision : ${accuracy}`;
+        Précision : ${accuracy}<br>
+        <button type="button" class="btn btn-sm w-100 mt-2 popup-request" data-user="${p.userId}"
+                style="background:#2F49B0;color:#fff;border-radius:8px;">
+            <i class="bi bi-crosshair me-1"></i>Demander la position
+        </button>`;
 }
 
-// 4. Load the latest positions and update the markers (without moving the map)
+// 4. "Demander la position" from a popup (scenario 2 of the cahier des charges)
+map.on('popupopen', event => {
+    const button = event.popup.getElement().querySelector('.popup-request');
+    if (button) button.addEventListener('click', () => requestPosition(Number(button.dataset.user), button));
+});
+
+async function requestPosition(userId, button) {
+    button.disabled = true;
+    button.textContent = 'Envoi…';
+    try {
+        const response = await fetch('/api/location-requests', {
+            method: 'POST', headers: jsonHeaders(), body: JSON.stringify({ userId })
+        });
+        if (!response.ok) {
+            let message = response.status === 403 ? 'Session expirée : reconnectez-vous.' : `Erreur ${response.status}`;
+            try {
+                const data = await response.json();
+                if (data.message) message = data.message;
+            } catch {
+                // the answer was not JSON: keep the generic message
+            }
+            throw new Error(message);
+        }
+        button.textContent = 'Demande envoyée ✓ (suivi dans « Demandes »)';
+    } catch (error) {
+        button.textContent = error.message;
+        button.disabled = false;
+    }
+}
+
+// 5. Load the latest positions and update the markers (without moving the map)
 function refresh() {
     fetch('/api/positions/latest')
         .then(response => {
@@ -67,10 +110,10 @@ function refresh() {
                     markers[p.userId] = marker;
                 }
 
-                // Update position, color (status) and details
+                // Update position + color (status); details only if the popup is closed (keeps the button state)
                 marker.setLatLng(latlng);
                 marker.setStyle({ fillColor: status.dot });
-                marker.setPopupContent(popupHtml(p, status));
+                if (!marker.isPopupOpen()) marker.setPopupContent(popupHtml(p, status));
             });
 
             // Users who disappeared (account disabled): remove their marker
