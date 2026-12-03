@@ -29,17 +29,34 @@ function resetSummary() {
         .forEach(id => setText(id, '–'));
 }
 
-// ===== 1. Fill the user list =====
-fetch('/mock/positions-latest.json')
-    .then(response => response.json())
+// A date as the "datetime-local" field wants it: "2026-12-03T08:00" (local time)
+function toInputValue(date) {
+    const pad = n => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+// ===== 1. Default period: today 00:00 → now =====
+const now = new Date();
+const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+document.getElementById('from').value = toInputValue(startOfDay);
+document.getElementById('to').value = toInputValue(now);
+
+// ===== 2. Fill the user list (real users) =====
+fetch('/api/admin/users')
+    .then(response => {
+        if (!response.ok) throw new Error(`Erreur ${response.status}`);
+        return response.json();
+    })
     .then(users => {
         const select = document.getElementById('user');
-        users.forEach(u => select.add(new Option(`${u.userName} (ID ${u.userId})`, u.userId)));
+        users
+            .filter(u => u.status === 'ACTIVE')
+            .forEach(u => select.add(new Option(`${u.name} (ID ${u.id})`, u.id)));
     })
     // Plan B: if loading fails, say it clearly
     .catch(() => showMessage('Impossible de charger la liste des utilisateurs.'));
 
-// ===== 2. When the admin clicks "Afficher le trajet" =====
+// ===== 3. When the admin clicks "Afficher le trajet" =====
 document.getElementById('trip-form').addEventListener('submit', event => {
     event.preventDefault();   // don't reload the page
 
@@ -50,21 +67,22 @@ document.getElementById('trip-form').addEventListener('submit', event => {
     if (!userId) { showMessage('Choisissez un utilisateur.'); return; }
     if (!(from < to)) { showMessage('La date de fin doit être après la date de début.'); return; }
 
-    // Fake file for now. Later: fetch(`/api/positions/history?userId=${userId}&from=...&to=...`)
-    fetch('/mock/positions-history.json')
-        .then(response => response.json())
-        .then(all => {
-            const points = all
-                .filter(p => p.userId === userId)
-                .filter(p => new Date(p.recordedAt) >= from && new Date(p.recordedAt) <= to)
-                .sort((a, b) => new Date(a.recordedAt) - new Date(b.recordedAt));
+    // Real positions of this user between the 2 dates (sent in UTC, ISO format)
+    const params = new URLSearchParams({ userId, from: from.toISOString(), to: to.toISOString() });
+    fetch(`/api/positions/history?${params}`)
+        .then(response => {
+            if (!response.ok) throw new Error(`Erreur ${response.status}`);
+            return response.json();
+        })
+        .then(points => {
+            points.sort((a, b) => new Date(a.recordedAt) - new Date(b.recordedAt));
             drawTrip(points);
         })
         // Plan B: if loading fails, say it clearly
         .catch(() => showMessage('Impossible de charger les trajets.'));
 });
 
-// ===== 3. Draw the trip + fill the summary =====
+// ===== 4. Draw the trip + fill the summary =====
 function drawTrip(points) {
     tripLayer.clearLayers();
 
@@ -123,7 +141,7 @@ function drawTrip(points) {
     setText('sum-speed', `${Math.max(...points.map(p => kmh(p.speed)))} km/h`);
 }
 
-// ===== 4. Follow the roads with OSRM (fallback: straight lines) =====
+// ===== 5. Follow the roads with OSRM (fallback: straight lines) =====
 function drawRoute(latlngs) {
     // Keep at most 100 points (limit of the public OSRM server)
     const step = Math.ceil(latlngs.length / 100);
