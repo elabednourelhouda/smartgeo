@@ -29,6 +29,8 @@ import ma.smartgeo.app.data.AppData
 import androidx.compose.ui.platform.LocalContext
 import ma.smartgeo.app.data.ApiClient
 import ma.smartgeo.app.location.LocationTracker
+import ma.smartgeo.app.data.SharingStatus
+import ma.smartgeo.app.location.RequestResponder
 import ma.smartgeo.app.ui.theme.*
 
 private const val ADMIN_ID = 1L
@@ -62,6 +64,10 @@ fun MainScreen(userName: String, onLogout: () -> Unit) {
     LaunchedEffect(Unit) {
         while (true) {
             unread = AppData.repository.getMessages().count { it.senderId == ADMIN_ID && it.readAt == null }
+            // Sharing paused: refuse the admin's position requests (the GPS service is off)
+            if (AppData.repository.getSharingState().status == SharingStatus.PAUSED) {
+                RequestResponder.answerPending(sharingActive = false, autoAnswer = false, position = null)
+            }
             delay(BADGE_REFRESH_MS)
         }
     }

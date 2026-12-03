@@ -27,6 +27,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import ma.smartgeo.app.data.ApiClient
+import ma.smartgeo.app.data.AppData
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -45,6 +46,7 @@ class LocationService : Service() {
         private const val CHANNEL_ID = "sharing"
         private const val NOTIFICATION_ID = 1
         private const val SCHEDULE_REFRESH_MS = 60_000L   // re-read the schedule + retry offline positions every minute
+        private const val REQUESTS_REFRESH_MS = 20_000L   // check the admin's position requests every 20 s
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -56,6 +58,7 @@ class LocationService : Service() {
     private var rule: ScheduleRule? = null        // null = not loaded yet: send (manual sharing)
     private var currentFrequency = 30
     private var lastNotificationText = ""
+    private var lastPosition: JSONObject? = null   // last GPS position, for position requests
 
     override fun onCreate() {
         super.onCreate()
@@ -71,6 +74,7 @@ class LocationService : Service() {
             stopSelf()
         } else {
             watchSchedule()
+            watchRequests()
         }
         // Not restarted automatically if Android kills it (the login token would be lost)
         return START_NOT_STICKY
@@ -170,14 +174,28 @@ class LocationService : Service() {
         return true
     }
 
+    // ===== Every 20 s: answer the admin's position requests (sharing is active here) =====
+    private fun watchRequests() {
+        scope.launch {
+            while (isActive) {
+                val autoAnswer = AppData.repository.getSettings().autoAnswerRequests
+                RequestResponder.answerPending(sharingActive = true, autoAnswer = autoAnswer, position = lastPosition)
+                delay(REQUESTS_REFRESH_MS)
+            }
+        }
+    }
+
     // ===== A new GPS position: send it only inside the schedule =====
     private fun onNewLocation(location: Location) {
         val r = rule
+        lastPosition = toJson(location)   // remembered even outside the schedule (for position requests)
         if (r != null && !r.allowsAt(LocalDateTime.now())) {
             updateNotification("Hors période de suivi (${r.hoursLabel()})")
             return   // outside the tracking period: nothing is sent
         }
-        send(toJson(location))
+        val json = toJson(location)
+        lastPosition = json
+        send(json)
     }
 
     private fun toJson(location: Location): JSONObject = JSONObject()

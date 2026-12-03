@@ -81,6 +81,14 @@ function refresh() {
                 }
             });
 
+            // Coming from "Voir sur la carte" (?userId=…): zoom on that user and open their popup
+            const focusId = Number(new URLSearchParams(location.search).get('userId'));
+            if (firstLoad && markers[focusId]) {
+                map.setView(markers[focusId].getLatLng(), 16);
+                markers[focusId].bringToFront().openPopup();
+                firstLoad = false;
+            }
+
             // Zoom so that all users are visible, only the first time
             if (firstLoad && positions.length > 0) {
                 map.fitBounds(positions.map(p => [p.latitude, p.longitude]), { padding: [60, 60] });
