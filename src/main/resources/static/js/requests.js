@@ -92,7 +92,7 @@ function render() {
     $('req-rows').innerHTML = sorted.map(r => {
         const s = REQ_STATUS[r.status];
         const action = r.status === 'TRANSMITTED'
-            ? `<a href="/map" class="link-sg"><i class="bi bi-map me-1"></i>Voir sur la carte</a>`
+            ? `<a href="/map?userId=${r.userId}" class="link-sg"><i class="bi bi-map me-1"></i>Voir sur la carte</a>`
             : '';
         return `
             <tr>
