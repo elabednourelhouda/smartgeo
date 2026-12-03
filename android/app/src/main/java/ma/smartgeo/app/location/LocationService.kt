@@ -23,6 +23,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import ma.smartgeo.app.data.ApiClient
 import org.json.JSONArray
@@ -34,6 +36,7 @@ import java.time.LocalDateTime
 
 // Background service: reads the GPS and sends each position to the server,
 // only during the tracking schedule (days + hours) when it is enabled.
+// Offline: positions are kept on the phone and sent later, in order.
 // Android requires a visible notification while it runs (also good for the user's privacy).
 class LocationService : Service() {
 
@@ -41,16 +44,23 @@ class LocationService : Service() {
         const val EXTRA_FREQUENCY = "frequency"   // seconds between two positions (before the schedule is loaded)
         private const val CHANNEL_ID = "sharing"
         private const val NOTIFICATION_ID = 1
-        private const val SCHEDULE_REFRESH_MS = 60_000L   // re-read the schedule every minute
+        private const val SCHEDULE_REFRESH_MS = 60_000L   // re-read the schedule + retry offline positions every minute
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val flushLock = Mutex()
+    private lateinit var pending: PendingPositions
     private var locationManager: LocationManager? = null
     private val listener = LocationListener { location -> onNewLocation(location) }
 
     private var rule: ScheduleRule? = null        // null = not loaded yet: send (manual sharing)
     private var currentFrequency = 30
     private var lastNotificationText = ""
+
+    override fun onCreate() {
+        super.onCreate()
+        pending = PendingPositions(this)
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -101,7 +111,7 @@ class LocationService : Service() {
         getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification(text))
     }
 
-    // ===== Schedule: re-read every minute (the admin or the user may change it) =====
+    // ===== Every minute: re-read the schedule + retry the offline positions =====
     private fun watchSchedule() {
         scope.launch {
             while (isActive) {
@@ -109,11 +119,12 @@ class LocationService : Service() {
                     val array = JSONArray(ApiClient.get("/api/schedules"))
                     rule = if (array.length() == 0) null else ScheduleRule.fromJson(array.getJSONObject(0))
                 } catch (e: IOException) {
-                    // keep the last known schedule
+                    // offline or server down: keep the last known schedule
                 } catch (e: JSONException) {
                     // keep the last known schedule
                 }
                 applySchedule()
+                flushPending()
                 delay(SCHEDULE_REFRESH_MS)
             }
         }
@@ -126,10 +137,12 @@ class LocationService : Service() {
             currentFrequency = r.frequency.coerceIn(5, 3600)
             withContext(Dispatchers.Main) { startGps(currentFrequency) }
         }
-        updateNotification(
-            if (r == null || r.allowsAt(LocalDateTime.now())) "Partage actif"
-            else "Hors période de suivi (${r.hoursLabel()})"
-        )
+        if (pending.count() == 0) {
+            updateNotification(
+                if (r == null || r.allowsAt(LocalDateTime.now())) "Partage actif"
+                else "Hors période de suivi (${r.hoursLabel()})"
+            )
+        }
     }
 
     // ===== GPS =====
@@ -164,28 +177,54 @@ class LocationService : Service() {
             updateNotification("Hors période de suivi (${r.hoursLabel()})")
             return   // outside the tracking period: nothing is sent
         }
-        updateNotification("Partage actif")
-        send(location)
+        send(toJson(location))
     }
 
-    // POST /api/positions
-    private fun send(location: Location) {
+    private fun toJson(location: Location): JSONObject = JSONObject()
+        .put("latitude", location.latitude)
+        .put("longitude", location.longitude)
+        .put("accuracy", location.accuracy.toDouble())
+        .put("speed", location.speed.toDouble())
+        .put("bearing", location.bearing.toDouble())
+        .put("recordedAt", Instant.ofEpochMilli(location.time).toString())   // the REAL time it was taken
+
+    // POST /api/positions — offline: keep it for later
+    private fun send(body: JSONObject) {
         scope.launch {
-            val body = JSONObject()
-                .put("latitude", location.latitude)
-                .put("longitude", location.longitude)
-                .put("accuracy", location.accuracy.toDouble())
-                .put("speed", location.speed.toDouble())
-                .put("bearing", location.bearing.toDouble())
-                .put("recordedAt", Instant.ofEpochMilli(location.time).toString())
             try {
                 ApiClient.postJson("/api/positions", body)
+                flushPending()   // the connection works: also send what was waiting
+                if (pending.count() == 0) updateNotification("Partage actif")
             } catch (e: ApiClient.ApiException) {
                 // 400 = sharing paused on the server, 401/403 = logged out: stop tracking
                 if (e.code == 400 || e.code == 401 || e.code == 403) stopSelf()
             } catch (e: IOException) {
-                // no internet: the position is lost for now (offline mode = step 4)
+                pending.add(body)
+                updateNotification("Hors connexion · ${pending.count()} position(s) en attente")
             }
         }
+    }
+
+    // Sends the positions saved while offline, oldest first. Stops at the first network error.
+    private suspend fun flushPending() = flushLock.withLock {
+        val lines = pending.all()
+        if (lines.isEmpty()) return@withLock
+        var done = 0
+        for (line in lines) {
+            try {
+                ApiClient.postJson("/api/positions", JSONObject(line))
+                done++
+            } catch (e: ApiClient.ApiException) {
+                if (e.code == 401 || e.code == 403) break   // logged out: keep them
+                done++                                      // refused (e.g. sharing paused): drop it
+            } catch (e: IOException) {
+                break                                       // still offline: try again later
+            } catch (e: JSONException) {
+                done++                                      // damaged line: drop it
+            }
+        }
+        pending.keepOnly(lines.drop(done))
+        val left = pending.count()
+        updateNotification(if (left == 0) "Partage actif" else "Hors connexion · $left position(s) en attente")
     }
 }
