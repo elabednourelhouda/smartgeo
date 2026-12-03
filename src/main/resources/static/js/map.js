@@ -14,42 +14,82 @@ const STATUS = {
     STALE:   { label: 'Position ancienne', css: 'status-stale',  dot: '#868E96' }
 };
 
-// 4. Load the latest positions (fake file for now, Malak's API later)
-fetch('/api/positions/latest')
-    .then(response => response.json())
-    .then(positions => {
-        const points = [];
+const REFRESH_MS = 10000;   // update the map every 10 s (until the WebSocket is plugged in)
+const markers = {};         // one marker per user: { userId: marker }
+let firstLoad = true;
 
-        positions.forEach(p => {
-            const status = STATUS[p.sharingStatus] || STATUS.STALE;
-            const date = new Date(p.recordedAt).toLocaleString('fr-FR');
-            const firstName = p.userName.split(' ')[0];
+// Never insert text as HTML (protects against code injection)
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
 
-            L.circleMarker([p.latitude, p.longitude], {
-                radius: 10,
-                color: '#ffffff',       // white outline
-                weight: 3,
-                fillColor: status.dot,  // color = status
-                fillOpacity: 1
-            })
-                .addTo(map)
-                // White label with the first name, always visible
-                .bindTooltip(firstName, { permanent: true, direction: 'top', offset: [0, -12], className: 'sg-label' })
-                // Details when clicked
-                .bindPopup(`
-                <strong>${p.userName}</strong> · ID ${p.userId}<br>
-                <span class="status ${status.css}">${status.label}</span><br>
-                Dernière transmission : ${date}<br>
-                Précision : ${p.accuracy} m
-            `);
+function popupHtml(p, status) {
+    const date = new Date(p.recordedAt).toLocaleString('fr-FR');
+    const accuracy = p.accuracy == null ? '—' : `${Math.round(p.accuracy)} m`;
+    return `
+        <strong>${escapeHtml(p.userName)}</strong> · ID ${p.userId}<br>
+        <span class="status ${status.css}">${status.label}</span><br>
+        Dernière transmission : ${date}<br>
+        Précision : ${accuracy}`;
+}
 
-            points.push([p.latitude, p.longitude]);
-        });
+// 4. Load the latest positions and update the markers (without moving the map)
+function refresh() {
+    fetch('/api/positions/latest')
+        .then(response => {
+            if (!response.ok) throw new Error(`Erreur ${response.status}`);
+            return response.json();
+        })
+        .then(positions => {
+            const seen = new Set();
 
-        // Zoom so that all users are visible
-        if (points.length > 0) {
-            map.fitBounds(points, { padding: [60, 60] });
-        }
-    })
-    // Plan B: if loading fails, say it instead of showing nothing
-    .catch(error => console.error('Positions indisponibles :', error));
+            positions.forEach(p => {
+                const status = STATUS[p.sharingStatus] || STATUS.STALE;
+                const latlng = [p.latitude, p.longitude];
+                seen.add(p.userId);
+
+                let marker = markers[p.userId];
+                if (!marker) {
+                    // New user on the map: create the marker
+                    marker = L.circleMarker(latlng, {
+                        radius: 10,
+                        color: '#ffffff',       // white outline
+                        weight: 3,
+                        fillOpacity: 1
+                    })
+                        .addTo(map)
+                        // White label with the first name, always visible
+                        .bindTooltip(escapeHtml(p.userName.split(' ')[0]),
+                            { permanent: true, direction: 'top', offset: [0, -12], className: 'sg-label' })
+                        .bindPopup('');
+                    markers[p.userId] = marker;
+                }
+
+                // Update position, color (status) and details
+                marker.setLatLng(latlng);
+                marker.setStyle({ fillColor: status.dot });
+                marker.setPopupContent(popupHtml(p, status));
+            });
+
+            // Users who disappeared (account disabled): remove their marker
+            Object.keys(markers).forEach(id => {
+                if (!seen.has(Number(id))) {
+                    map.removeLayer(markers[id]);
+                    delete markers[id];
+                }
+            });
+
+            // Zoom so that all users are visible, only the first time
+            if (firstLoad && positions.length > 0) {
+                map.fitBounds(positions.map(p => [p.latitude, p.longitude]), { padding: [60, 60] });
+                firstLoad = false;
+            }
+        })
+        // Plan B: if loading fails, keep the last markers and try again later
+        .catch(error => console.error('Positions indisponibles :', error));
+}
+
+refresh();
+setInterval(refresh, REFRESH_MS);
