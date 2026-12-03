@@ -2,9 +2,10 @@ package ma.smartgeo.app.ui.screens
 
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,18 +17,21 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ma.smartgeo.app.data.AppData
 import ma.smartgeo.app.data.Position
 import ma.smartgeo.app.data.Schedule
 import ma.smartgeo.app.data.SharingState
 import ma.smartgeo.app.data.SharingStatus
+import ma.smartgeo.app.location.LocationTracker
 import ma.smartgeo.app.ui.theme.*
 import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
@@ -36,28 +40,67 @@ import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polygon
-import androidx.compose.ui.draw.clipToBounds
+
+private const val REFRESH_MS = 10_000L   // refresh the map every 10 s
 
 @Composable
 fun PositionScreen(onOpenAddress: () -> Unit) {
     val repo = AppData.repository
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     var sharing by remember { mutableStateOf<SharingState?>(null) }
     var schedule by remember { mutableStateOf<Schedule?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
 
+    fun frequency() = schedule?.frequency ?: 30
+
+    // Resume = tell the server + start the GPS service
+    fun resume() {
+        scope.launch {
+            busy = true
+            error = null
+            sharing = repo.setSharing(true)
+            LocationTracker.start(context, frequency())
+            busy = false
+        }
+    }
+
+    // The user answers the permission popup
+    val askPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        if (LocationTracker.hasLocationPermission(context)) {
+            resume()
+        } else {
+            error = "Sans l'autorisation de localisation, votre position ne peut pas être partagée."
+        }
+    }
+
+    fun setSharing(active: Boolean) {
+        if (active) {
+            if (LocationTracker.hasLocationPermission(context)) resume()
+            else askPermission.launch(LocationTracker.permissions)
+        } else {
+            // Pause = stop the GPS right away, then tell the server
+            LocationTracker.stop(context)
+            scope.launch {
+                busy = true
+                sharing = repo.setSharing(false)
+                busy = false
+            }
+        }
+    }
+
+    // Load, (re)start the GPS if sharing is on, then refresh every 10 s
     LaunchedEffect(Unit) {
         sharing = repo.getSharingState()
         schedule = repo.getSchedule()
-    }
-
-    // Pause / resume (later: Malak's service really stops / restarts the GPS)
-    fun setSharing(active: Boolean) {
-        scope.launch {
-            busy = true
-            sharing = repo.setSharing(active)
-            busy = false
+        if (sharing?.status != SharingStatus.PAUSED && LocationTracker.hasLocationPermission(context)) {
+            LocationTracker.start(context, frequency())
+        }
+        while (true) {
+            delay(REFRESH_MS)
+            sharing = repo.getSharingState()
         }
     }
 
@@ -118,16 +161,21 @@ fun PositionScreen(onOpenAddress: () -> Unit) {
                         when (s.status) {
                             SharingStatus.SHARING -> {
                                 val accuracy = s.lastPosition?.accuracy?.toInt()?.let { "Précision $it m · " } ?: ""
-                                accuracy + "envoi " + frequencyLabel(schedule?.frequency ?: 30)
+                                accuracy + "envoi " + frequencyLabel(frequency())
                             }
                             SharingStatus.PAUSED -> "Votre position n'est plus envoyée."
-                            SharingStatus.STALE -> "Aucune position récente n'a été envoyée."
+                            SharingStatus.STALE -> "Aucune position récente. Appuyez sur « Reprendre » pour partager."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = Graphite
                     )
                 }
                 SharingPill(s.status)
+            }
+
+            error?.let {
+                Spacer(Modifier.height(10.dp))
+                Text(it, style = MaterialTheme.typography.bodySmall, color = RaspberryDeep)
             }
 
             Spacer(Modifier.height(16.dp))
