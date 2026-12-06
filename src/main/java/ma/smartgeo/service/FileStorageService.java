@@ -16,14 +16,15 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 /**
- * Message attachments, saved in uploads/<random-id>/<file-name>.
+ * Message attachments (and voice messages, mission photos), saved in uploads/<random-id>/<file-name>.
  * Only safe file types are accepted, and names are cleaned (no "../" tricks).
  */
 @Service
 public class FileStorageService {
 
     private static final Set<String> ALLOWED_EXTENSIONS =
-            Set.of("pdf", "png", "jpg", "jpeg", "gif", "webp", "doc", "docx", "xls", "xlsx", "txt");
+            Set.of("pdf", "png", "jpg", "jpeg", "gif", "webp", "doc", "docx", "xls", "xlsx", "txt",
+                    "m4a", "aac", "mp3", "ogg", "webm");   // + voice messages
     private static final Pattern FOLDER = Pattern.compile("^[0-9a-f-]{36}$");
     private static final Pattern SAFE_NAME = Pattern.compile("^[A-Za-z0-9._-]+$");
 
@@ -41,7 +42,7 @@ public class FileStorageService {
         int dot = safeName.lastIndexOf('.');
         String extension = dot < 0 ? "" : safeName.substring(dot + 1).toLowerCase(Locale.ROOT);
         if (!ALLOWED_EXTENSIONS.contains(extension) || safeName.contains("..")) {
-            throw new IllegalArgumentException("Type de fichier non autorisé (PDF, images, Word, Excel ou texte).");
+            throw new IllegalArgumentException("Type de fichier non autorisé (PDF, images, Word, Excel, texte ou message vocal).");
         }
 
         String folder = UUID.randomUUID().toString();
