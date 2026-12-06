@@ -23,6 +23,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.function.Supplier;
 
 @Service
 public class MissionService {
@@ -127,6 +128,23 @@ public class MissionService {
             }
         }
         mission.setStatus(target);
+        return toResponse(mission);
+    }
+
+    /**
+     * Photo proof taken by the agent on site (or right after finishing).
+     * The file is only saved once the checks pass.
+     */
+    @Transactional
+    public MissionResponse attachProof(Long id, Long agentId, Supplier<String> storeFile) {
+        Mission mission = find(id);
+        if (!mission.getUser().getId().equals(agentId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Cette mission ne vous est pas attribuée.");
+        }
+        if (mission.getStatus() != MissionStatus.ON_SITE && mission.getStatus() != MissionStatus.DONE) {
+            throw new IllegalArgumentException("La photo se prend une fois sur place.");
+        }
+        mission.setProofUrl(storeFile.get());
         return toResponse(mission);
     }
 

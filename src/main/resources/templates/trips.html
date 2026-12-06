@@ -2,6 +2,7 @@
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('Trajets')}"></head>
 <body class="d-flex">
+<link th:href="@{/css/journey.css}" rel="stylesheet">
 <nav th:replace="~{fragments :: sidebar('trips')}"></nav>
 <div class="flex-grow-1 bg-light">
     <header th:replace="~{fragments :: topbar('Trajets historiques')}"></header>
@@ -39,9 +40,15 @@
                         <div><span class="label">Arrivée</span><span class="value" id="sum-end">–</span></div>
                         <div><span class="label">Durée</span><span class="value" id="sum-duration">–</span></div>
                         <div><span class="label">Distance</span><span class="value value-blue" id="sum-distance">–</span></div>
-                        <div><span class="label">Points GPS</span><span class="value" id="sum-points">–</span></div>
+                        <div><span class="label">Arrêts</span><span class="value" id="sum-points">–</span></div>
                         <div><span class="label">Vitesse max</span><span class="value" id="sum-speed">–</span></div>
                     </div>
+                </div>
+
+                <div class="sg-card mt-4">
+                    <h2 class="section-title mb-1">Arrêts</h2>
+                    <p class="req-help mb-2">Endroits où l'agent est resté au moins 5 minutes. Cliquez pour voir sur la carte.</p>
+                    <ul id="trip-stops" class="jr-list"><li class="when">Choisissez un utilisateur et une période.</li></ul>
                 </div>
             </div>
 
@@ -54,7 +61,8 @@
     </main>
 </div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script th:src="@{/js/vendor/leaflet.js}"></script>
+<script th:src="@{/js/journey.js}"></script>
 <script th:src="@{/js/trips.js}"></script>
 </body>
 </html>

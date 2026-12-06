@@ -1,0 +1,103 @@
+// ===== Shared by the Trajets and Missions pages: understand a day of GPS points =====
+// - "Arrêts": the agent stayed in the same place (60 m) for at least 5 minutes.
+// - Points while moving: small dots (time + speed on hover).
+// - A legend on the map explains each symbol.
+const SmartGeoJourney = (() => {
+    const STOP_RADIUS_M = 60;
+    const STOP_MIN_MINUTES = 5;
+
+    const time = iso => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    const kmh = speed => Math.round((speed || 0) * 3.6);
+
+    function duration(minutes) {
+        if (minutes < 60) return `${minutes} min`;
+        return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`;
+    }
+
+    /** Distance in meters (haversine), without needing a map. */
+    function meters(lat1, lng1, lat2, lng2) {
+        const r = 6371000;
+        const toRad = d => d * Math.PI / 180;
+        const dLat = toRad(lat2 - lat1);
+        const dLng = toRad(lng2 - lng1);
+        const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+        return 2 * r * Math.asin(Math.sqrt(a));
+    }
+
+    /** Points must be sorted by time. Returns [{ lat, lng, from, to, minutes, first, last }]. */
+    function findStops(points) {
+        const stops = [];
+        let i = 0;
+        while (i < points.length) {
+            let lat = points[i].latitude;
+            let lng = points[i].longitude;
+            let j = i;
+            // grow the group while the next point stays near its center
+            while (j + 1 < points.length && meters(lat, lng, points[j + 1].latitude, points[j + 1].longitude) <= STOP_RADIUS_M) {
+                j++;
+                const n = j - i + 1;
+                lat += (points[j].latitude - lat) / n;
+                lng += (points[j].longitude - lng) / n;
+            }
+            const minutes = Math.round((new Date(points[j].recordedAt) - new Date(points[i].recordedAt)) / 60000);
+            if (j > i && minutes >= STOP_MIN_MINUTES) {
+                stops.push({ lat, lng, from: points[i].recordedAt, to: points[j].recordedAt, minutes, first: i, last: j });
+                i = j + 1;
+            } else {
+                i++;
+            }
+        }
+        return stops;
+    }
+
+    /**
+     * Draws the moving points (small dots) and the given stops (pills "⏸ 28 min").
+     * stopsToDraw: [{ stop, unplanned }] — stops at a mission can be left out (the mission pin is enough).
+     */
+    function drawPoints(layer, points, allStops, stopsToDraw) {
+        const inStop = new Set();
+        allStops.forEach(s => { for (let k = s.first; k <= s.last; k++) inStop.add(k); });
+
+        points.forEach((p, i) => {
+            if (i === 0 || i === points.length - 1 || inStop.has(i)) return;
+            L.circleMarker([p.latitude, p.longitude], {
+                radius: 4.5, color: '#ffffff', weight: 2, fillColor: '#5271DE', fillOpacity: 1
+            }).bindTooltip(`En déplacement · ${time(p.recordedAt)} · ${kmh(p.speed)} km/h`).addTo(layer);
+        });
+
+        stopsToDraw.forEach(({ stop, unplanned }) => {
+            const label = unplanned ? `Arrêt non prévu · ${duration(stop.minutes)}` : duration(stop.minutes);
+            L.marker([stop.lat, stop.lng], {
+                zIndexOffset: 400,
+                icon: L.divIcon({
+                    className: '',
+                    html: `<div class="jr-stop ${unplanned ? 'unplanned' : ''}"><i class="bi bi-pause-fill"></i>${label}</div>`,
+                    iconSize: null,
+                    iconAnchor: [14, 14]
+                })
+            }).bindTooltip(`${unplanned ? 'Arrêt non prévu' : 'Arrêt'} de ${duration(stop.minutes)} · ${time(stop.from)} → ${time(stop.to)}`)
+                .addTo(layer);
+        });
+    }
+
+    /** Legend in the bottom-left corner of a Leaflet map. items: subset of the keys below. */
+    function addLegend(map, items) {
+        const all = {
+            start: '<span class="jr-key"><i class="jr-dot start"></i>Départ</span>',
+            end: '<span class="jr-key"><i class="jr-dot end"></i>Arrivée / position actuelle</span>',
+            move: '<span class="jr-key"><i class="jr-dot move"></i>En déplacement</span>',
+            stop: '<span class="jr-key"><span class="jr-stop mini"><i class="bi bi-pause-fill"></i></span>Arrêt (5 min ou plus)</span>',
+            unplanned: '<span class="jr-key"><span class="jr-stop mini unplanned"><i class="bi bi-pause-fill"></i></span>Arrêt non prévu</span>'
+        };
+        const legend = L.control({ position: 'bottomleft' });
+        legend.onAdd = () => {
+            const div = L.DomUtil.create('div', 'jr-legend');
+            div.innerHTML = items.map(k => all[k]).join('');
+            return div;
+        };
+        legend.addTo(map);
+        return legend;
+    }
+
+    return { findStops, drawPoints, addLegend, duration, meters, time };
+})();

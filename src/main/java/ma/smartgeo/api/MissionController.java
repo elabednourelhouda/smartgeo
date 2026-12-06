@@ -6,10 +6,13 @@ import ma.smartgeo.api.dto.MissionStatusUpdate;
 import ma.smartgeo.entity.Account;
 import ma.smartgeo.entity.Admin;
 import ma.smartgeo.repository.AccountRepository;
+import ma.smartgeo.service.FileStorageService;
 import ma.smartgeo.service.MissionService;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
@@ -27,10 +30,12 @@ public class MissionController {
 
     private final MissionService service;
     private final AccountRepository accounts;
+    private final FileStorageService files;
 
-    public MissionController(MissionService service, AccountRepository accounts) {
+    public MissionController(MissionService service, AccountRepository accounts, FileStorageService files) {
         this.service = service;
         this.accounts = accounts;
+        this.files = files;
     }
 
     @GetMapping
@@ -71,6 +76,17 @@ public class MissionController {
                                   Authentication auth) {
         Account me = current(auth);
         return service.updateStatus(id, body, (me instanceof Admin) ? null : me.getId());
+    }
+
+    /** Photo proof sent by the agent's phone (multipart, field "file"). */
+    @PostMapping(value = "/{id}/proof", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public MissionResponse proof(@PathVariable("id") Long id, @RequestParam("file") MultipartFile file,
+                                 Authentication auth) {
+        Account me = current(auth);
+        if (me instanceof Admin) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "La photo est envoyée par l'agent.");
+        }
+        return service.attachProof(id, me.getId(), () -> files.store(file));
     }
 
     private Account current(Authentication auth) {

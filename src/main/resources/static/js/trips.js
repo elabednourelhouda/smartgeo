@@ -11,6 +11,7 @@ map.getPane('routes').style.zIndex = 390;
 
 // Everything we draw for a trip goes in this layer, so we can clear it easily
 const tripLayer = L.layerGroup().addTo(map);
+SmartGeoJourney.addLegend(map, ['start', 'move', 'stop', 'end']);
 
 // ===== Small helpers =====
 const fmtTime = iso => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
@@ -27,6 +28,7 @@ function hideMessage() { document.getElementById('trip-message').classList.add('
 function resetSummary() {
     ['sum-start', 'sum-end', 'sum-duration', 'sum-distance', 'sum-points', 'sum-speed']
         .forEach(id => setText(id, '–'));
+    showStops([]);
 }
 
 // A date as the "datetime-local" field wants it: "2026-12-03T08:00" (local time)
@@ -100,14 +102,10 @@ function drawTrip(points) {
     // Route: follows the roads if possible (see drawRoute below)
     drawRoute(latlngs);
 
-    // Real GPS points: small dots, time + speed on hover
-    points.slice(1, -1).forEach(p => {
-        L.circleMarker([p.latitude, p.longitude], {
-            radius: 4, color: '#ffffff', weight: 2, fillColor: '#5271DE', fillOpacity: 1
-        })
-            .bindTooltip(`${fmtTime(p.recordedAt)} · ${kmh(p.speed)} km/h`)
-            .addTo(tripLayer);
-    });
+    // Stops (5 min or more at the same place) as pills, moving points as small dots
+    const stops = SmartGeoJourney.findStops(points);
+    SmartGeoJourney.drawPoints(tripLayer, points, stops, stops.map(stop => ({ stop, unplanned: false })));
+    showStops(stops);
 
     // Start: white circle with a cornflower ring
     L.circleMarker(latlngs[0], { radius: 9, color: '#5271DE', weight: 4, fillColor: '#ffffff', fillOpacity: 1 })
@@ -137,7 +135,8 @@ function drawTrip(points) {
     setText('sum-end', fmtTime(last.recordedAt));
     setText('sum-duration', duration);
     setText('sum-distance', `${(meters / 1000).toFixed(1)} km`);
-    setText('sum-points', points.length);
+    const stopped = stops.reduce((sum, s) => sum + s.minutes, 0);
+    setText('sum-points', stops.length ? `${stops.length} · ${SmartGeoJourney.duration(stopped)}` : '0');
     setText('sum-speed', `${Math.max(...points.map(p => kmh(p.speed)))} km/h`);
 }
 
@@ -174,4 +173,28 @@ function drawRoute(latlngs) {
 function addRouteLine(path) {
     L.polyline(path, { pane: 'routes', color: '#ffffff', weight: 10, opacity: 1 }).addTo(tripLayer);
     L.polyline(path, { pane: 'routes', color: '#5271DE', weight: 5,  opacity: 1 }).addTo(tripLayer);
+}
+// ===== 6. List of stops (click = zoom on it) =====
+function showStops(stops) {
+    const list = document.getElementById('trip-stops');
+    list.replaceChildren();
+    if (stops.length === 0) {
+        const empty = document.createElement('li');
+        empty.className = 'when';
+        empty.textContent = 'Aucun arrêt de 5 minutes ou plus.';
+        list.append(empty);
+        return;
+    }
+    stops.forEach(stop => {
+        const item = document.createElement('li');
+        const when = document.createElement('span');
+        when.className = 'when';
+        when.textContent = `${fmtTime(stop.from)} → ${fmtTime(stop.to)}`;
+        const what = document.createElement('span');
+        what.className = 'what';
+        what.textContent = SmartGeoJourney.duration(stop.minutes);
+        item.append(when, what);
+        item.addEventListener('click', () => map.setView([stop.lat, stop.lng], 17));
+        list.append(item);
+    });
 }
