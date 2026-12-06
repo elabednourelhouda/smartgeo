@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments :: head('Missions')}"></head>
+<head th:replace="~{fragments :: head('Missions')}"><title>SmartGeo - Missions</title></head>
 <body class="d-flex">
 <link th:href="@{/css/missions.css}" rel="stylesheet">
 <nav th:replace="~{fragments :: sidebar('missions')}"></nav>
@@ -107,7 +107,9 @@
 
 <div id="ms-toast" class="ms-toast d-none"></div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<!-- Libraries served by our own server (vendor/: Leaflet 1.9.4, DOMPurify 3.5.1) -->
+<script th:src="@{/js/vendor/leaflet.js}"></script>
+<script th:src="@{/js/vendor/purify.min.js}"></script>
 <script th:src="@{/js/missions.js}"></script>
 </body>
 </html>

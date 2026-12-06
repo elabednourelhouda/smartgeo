@@ -39,6 +39,11 @@ function escapeHtml(text) {
         .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 }
 
+/** Puts HTML in an element after cleaning it with DOMPurify (protection against XSS). */
+function setHtml(element, html) {
+    element.innerHTML = DOMPurify.sanitize(html);
+}
+
 function jsonHeaders() {
     const headers = { 'Content-Type': 'application/json' };
     const token = document.querySelector('meta[name="_csrf"]')?.content;
@@ -347,7 +352,7 @@ function renderAgents() {
     el('ms-overview-sub').textContent = `${doneAll}/${all.length} missions${lateAll ? ` · ${lateAll} en retard` : ''}`;
     document.querySelector('.ms-overview').classList.toggle('active', selectedId === null);
 
-    el('ms-agent-list').innerHTML = users.map(u => {
+    setHtml(el('ms-agent-list'), users.map(u => {
         const list = activeOf(missionsOf(u.id));
         const done = list.filter(m => m.status === 'DONE').length;
         const late = list.filter(m => m.late).length;
@@ -371,7 +376,7 @@ function renderAgents() {
                     <span class="ms-bar"><span style="display:block;height:100%;width:${percent}%;background:#5271DE;border-radius:3px"></span></span>
                 </span>
             </button>`;
-    }).join('') || '<div class="ms-muted">Aucun agent actif.</div>';
+    }).join('') || '<div class="ms-muted">Aucun agent actif.</div>');
 }
 
 document.querySelector('.ms-agents').addEventListener('click', e => {
@@ -382,7 +387,7 @@ document.querySelector('.ms-agents').addEventListener('click', e => {
 
 // ---------- right column ----------
 function renderDetail() {
-    el('ms-detail').innerHTML = selectedId === null ? overviewHtml() : agentHtml();
+    setHtml(el('ms-detail'), selectedId === null ? overviewHtml() : agentHtml());
     updateDistance();
 }
 
@@ -549,7 +554,7 @@ function select(userId) {
     renderAgents();
     renderDetail();
     renderMap(true);
-    loadTrip();
+    void loadTrip();
 }
 
 el('ms-others').addEventListener('change', () => renderMap(true));
@@ -558,8 +563,9 @@ el('ms-others').addEventListener('change', () => renderMap(true));
 async function loadUsers() {
     const all = await api('/api/admin/users');
     users = all.filter(u => u.status === 'ACTIVE');
-    el('ms-user').innerHTML = '<option value="">Choisir un agent…</option>'
-        + users.map(u => `<option value="${u.id}">${escapeHtml(u.name)}</option>`).join('');
+    const agentSelect = el('ms-user');
+    agentSelect.replaceChildren(new Option('Choisir un agent…', ''));
+    users.forEach(u => agentSelect.add(new Option(u.name, u.id)));
 }
 
 async function refresh(force) {
@@ -573,9 +579,12 @@ async function refresh(force) {
         renderAgents();
         renderDetail();
         renderMap(force);
-        loadTrip();
+        void loadTrip();
     } catch (e) {
-        el('ms-detail').innerHTML = `<div class="trip-message">Impossible de charger les missions : ${escapeHtml(e.message)}</div>`;
+        const box = document.createElement('div');
+        box.className = 'trip-message';
+        box.textContent = `Impossible de charger les missions : ${e.message}`;
+        el('ms-detail').replaceChildren(box);
     }
 }
 
@@ -701,15 +710,15 @@ el('ms-date').value = todayIso();
 el('ms-date').addEventListener('change', () => {
     needFit = true;
     tripKey = '';
-    refresh(true);
+    void refresh(true);
 });
 
 const fromUrl = Number(new URLSearchParams(location.search).get('userId'));
-loadUsers()
+void loadUsers()
     .catch(() => toast('Impossible de charger la liste des agents.'))
     .finally(async () => {
         await refresh(true);
         select(users.some(u => u.id === fromUrl) ? fromUrl : null);
     });
 
-setInterval(() => refresh(false), REFRESH_MS);
+setInterval(() => { void refresh(false); }, REFRESH_MS);
