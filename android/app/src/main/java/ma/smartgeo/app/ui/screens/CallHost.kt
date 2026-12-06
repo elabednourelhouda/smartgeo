@@ -18,11 +18,11 @@ import kotlinx.coroutines.delay
 import ma.smartgeo.app.call.CallUi
 import ma.smartgeo.app.call.CallWatcher
 
-private const val CALL_CHECK_MS = 3_000L
+private const val CALL_CHECK_MS = 1_000L   // app open: the phone rings within 1 s
 
 /**
  * Video calls from the admin, above the whole app (called at the top of MainScreen).
- * Checks the server every 3 s while the app is visible, and shows the incoming call or the call itself.
+ * Checks the server every second while the app is visible, and shows the incoming call or the call itself.
  * @return true while a call screen is shown (MainScreen then shows nothing else)
  */
 @Composable

@@ -4,6 +4,8 @@ import android.content.Context
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Build
+import android.os.SystemClock
+import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -23,9 +25,11 @@ import org.webrtc.DataChannel
 import org.webrtc.DefaultVideoDecoderFactory
 import org.webrtc.DefaultVideoEncoderFactory
 import org.webrtc.EglBase
+import org.webrtc.HardwareVideoEncoderFactory
 import org.webrtc.IceCandidate
 import org.webrtc.MediaConstraints
 import org.webrtc.MediaStream
+import org.webrtc.MediaStreamTrack
 import org.webrtc.PeerConnection
 import org.webrtc.PeerConnectionFactory
 import org.webrtc.RtpTransceiver
@@ -40,8 +44,10 @@ import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
 import java.nio.ByteBuffer
+import java.util.Locale
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 
 /** What the admin is sending: false = the admin turned off the camera / micro. */
 data class RemoteMedia(val camera: Boolean = true, val mic: Boolean = true)
@@ -63,26 +69,58 @@ class WebRtcClient(context: Context) {
 
     companion object {
         private const val STUN_SERVER = "stun:stun.l.google.com:19302"
+        // Same network (hotspot / Wi-Fi): the "host" candidates are enough. 1 s max when we have some,
+        // 3 s max only when there is none yet.
+        private const val ICE_HOST_WAIT_MS = 1000L
         private const val ICE_GATHERING_TIMEOUT_MS = 3000L
         private const val CAPTURE_WIDTH = 640
         private const val CAPTURE_HEIGHT = 480
-        private const val CAPTURE_FPS = 30
+        private const val CAPTURE_FPS = 24
         private const val STREAM_ID = "smartgeo"
+        private const val TAG = "SmartGeoCall"   // timings: adb logcat -s SmartGeoCall
 
         @Volatile
         private var initialized = false
 
+        /** Video codecs the phone encodes in hardware (H264, VP8...), read once. */
+        @Volatile
+        private var hardwareCodecs: Set<String>? = null
+
         /** Loads the native library once per app start. */
+        @Synchronized
         private fun initialize(context: Context) {
             if (initialized) return
             PeerConnectionFactory.initialize(
-                PeerConnectionFactory.InitializationOptions.builder(context).createInitializationOptions()
+                PeerConnectionFactory.InitializationOptions.builder(context.applicationContext).createInitializationOptions()
             )
             initialized = true
+        }
+
+        @Synchronized
+        private fun hardwareCodecs(): Set<String> = hardwareCodecs
+            ?: HardwareVideoEncoderFactory(null, true, true).supportedCodecs
+                .map { it.name.uppercase(Locale.ROOT) }.toSet()
+                .also { hardwareCodecs = it }
+
+        /**
+         * While the phone rings (background thread): loads WebRTC and reads the hardware codecs,
+         * without the camera or the micro. "Accepter" then starts faster. Safe to call several times.
+         */
+        fun warmUp(context: Context) {
+            initialize(context)
+            hardwareCodecs()
         }
     }
 
     private val appContext = context.applicationContext
+    private val openedAt = SystemClock.elapsedRealtime()   // "Accepter" pressed (screen opened)
+    private val hostCandidates = AtomicInteger()
+    private val otherCandidates = AtomicInteger()
+
+    /** One line per step in the phone log, in ms since "Accepter": shows where the time goes. */
+    fun logStep(step: String) {
+        Log.i(TAG, "+${SystemClock.elapsedRealtime() - openedAt} ms · $step")
+    }
     private val executor: ExecutorService = Executors.newSingleThreadExecutor { Thread(it, "SmartGeoWebRtc") }
     private val webrtc = executor.asCoroutineDispatcher()
 
@@ -140,8 +178,10 @@ class WebRtcClient(context: Context) {
     suspend fun answer(offerSdp: String): String = withContext(webrtc) {
         checkAlive()
         val pcFactory = createFactory()
+        logStep("WebRTC prêt")
         startMedia(pcFactory)
         audio.start()
+        logStep("caméra + micro prêts")
 
         val iceServer = PeerConnection.IceServer.builder(STUN_SERVER).createIceServer()
         val config = PeerConnection.RTCConfiguration(listOf(iceServer)).apply {
@@ -156,13 +196,43 @@ class WebRtcClient(context: Context) {
 
         pc.setDescription(SessionDescription(SessionDescription.Type.OFFER, offerSdp), remote = true)
         checkAlive()
+        preferHardwareCodec(pc, pcFactory)
         val answer = pc.createAnswerSdp()
         checkAlive()
         pc.setDescription(answer, remote = false)
         checkAlive()
-        withTimeoutOrNull(ICE_GATHERING_TIMEOUT_MS) { gatheringDone.await() }
+        logStep("réponse créée, collecte des candidats ICE…")
+        withTimeoutOrNull(ICE_HOST_WAIT_MS) { gatheringDone.await() }
+        if (hostCandidates.get() == 0) {
+            withTimeoutOrNull(ICE_GATHERING_TIMEOUT_MS - ICE_HOST_WAIT_MS) { gatheringDone.await() }
+        }
         checkAlive()
+        logStep("candidats ICE : $hostCandidates hôte(s), $otherCandidates autre(s)")
         (pc.localDescription ?: answer).description
+    }
+
+    /**
+     * Puts first the video codec this phone encodes in hardware (H264, else VP8): smoother video, less
+     * battery. Our answer decides the codec of both directions. Without hardware codec (emulator):
+     * WebRTC's default order. On any refusal, the default order stays.
+     */
+    private fun preferHardwareCodec(pc: PeerConnection, pcFactory: PeerConnectionFactory) {
+        val hardware = hardwareCodecs()
+        val preferred = listOf("H264", "VP8").firstOrNull { it in hardware }
+        if (preferred == null) {
+            logStep("codec vidéo : ordre par défaut (pas d'encodeur matériel)")
+            return
+        }
+        val codecs = pcFactory.getRtpReceiverCapabilities(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO).codecs
+            .sortedBy { if (it.name.equals(preferred, ignoreCase = true)) 0 else 1 }   // stable: the rest keeps its order
+        try {
+            pc.transceivers
+                .filter { it.mediaType == MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO }
+                .forEach { it.setCodecPreferences(codecs) }
+            logStep("codec vidéo préféré : $preferred (matériel)")
+        } catch (e: IllegalStateException) {
+            logStep("codec vidéo : ordre par défaut ($e)")
+        }
     }
 
     /** The screen closed meanwhile: stop here, release() frees everything. */
@@ -202,6 +272,7 @@ class WebRtcClient(context: Context) {
             val source = pcFactory.createVideoSource(cameraCapturer.isScreencast)
             cameraCapturer.initialize(helper, appContext, source.capturerObserver)
             cameraCapturer.startCapture(CAPTURE_WIDTH, CAPTURE_HEIGHT, CAPTURE_FPS)
+            source.adaptOutputFormat(CAPTURE_WIDTH, CAPTURE_HEIGHT, CAPTURE_FPS)   // 640x480, 24 images/s max
             capturer = cameraCapturer
             textureHelper = helper
             videoSource = source
@@ -256,6 +327,7 @@ class WebRtcClient(context: Context) {
         }
 
         override fun onConnectionChange(newState: PeerConnection.PeerConnectionState) {
+            logStep("connexion $newState")
             if (!released) _connection.value = newState
         }
 
@@ -289,7 +361,10 @@ class WebRtcClient(context: Context) {
         override fun onSignalingChange(state: PeerConnection.SignalingState) = Unit
         override fun onIceConnectionChange(state: PeerConnection.IceConnectionState) = Unit
         override fun onIceConnectionReceivingChange(receiving: Boolean) = Unit
-        override fun onIceCandidate(candidate: IceCandidate) = Unit
+        override fun onIceCandidate(candidate: IceCandidate) {
+            if (candidate.sdp.contains(" typ host")) hostCandidates.incrementAndGet() else otherCandidates.incrementAndGet()
+        }
+
         override fun onIceCandidatesRemoved(candidates: Array<out IceCandidate>) = Unit
         override fun onAddStream(stream: MediaStream) = Unit
         override fun onRemoveStream(stream: MediaStream) = Unit

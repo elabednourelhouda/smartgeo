@@ -46,6 +46,7 @@ import java.io.IOException
 import java.util.Locale
 
 private const val STATUS_CHECK_MS = 2_000L
+private const val VIDEO_WAIT_MS = 4_000L   // connected but still no image after 4 s: show the video area anyway
 private const val NETWORK_PROBLEM =
     "Connexion vidéo impossible : le téléphone et le PC doivent être sur le même réseau Wi-Fi."
 
@@ -65,6 +66,7 @@ fun VideoCallScreen(call: IncomingCall) {
     var micOn by remember { mutableStateOf(true) }
     var cameraOn by remember { mutableStateOf(true) }
     var connectedAt by remember { mutableStateOf<Long?>(null) }
+    var adminVideoShown by remember { mutableStateOf(false) }   // first image of the admin drawn
     var ending by remember { mutableStateOf(false) }
     var localRenderer by remember { mutableStateOf<SurfaceViewRenderer?>(null) }
 
@@ -88,6 +90,7 @@ fun VideoCallScreen(call: IncomingCall) {
     LaunchedEffect(call.id) {
         try {
             CallApi.answer(call.id, client.answer(call.offer))
+            client.logStep("réponse envoyée au serveur")
         } catch (e: IOException) {
             val message = if (e is ApiClient.ApiException && e.code == 400) "Cet appel n'est plus disponible." else e.message
             hangUp(message ?: "Appel impossible.")
@@ -117,6 +120,14 @@ fun VideoCallScreen(call: IncomingCall) {
         }
     }
 
+    // Fallback: connected but still no image after a few seconds → stop showing "Connexion en cours…"
+    LaunchedEffect(connectedAt) {
+        if (connectedAt != null) {
+            delay(VIDEO_WAIT_MS)
+            adminVideoShown = true
+        }
+    }
+
     Box(
         Modifier
             .fillMaxSize()
@@ -126,7 +137,14 @@ fun VideoCallScreen(call: IncomingCall) {
         AndroidView(
             factory = { ctx ->
                 SurfaceViewRenderer(ctx).apply {
-                    init(client.eglContext, null)
+                    init(client.eglContext, object : RendererCommon.RendererEvents {
+                        override fun onFirstFrameRendered() {   // renderer thread
+                            client.logStep("première image de l'admin affichée")
+                            post { adminVideoShown = true }
+                        }
+
+                        override fun onFrameResolutionChanged(width: Int, height: Int, rotation: Int) = Unit
+                    })
                     setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL)
                     setEnableHardwareScaler(true)
                     client.showRemoteVideo(this)
@@ -136,19 +154,12 @@ fun VideoCallScreen(call: IncomingCall) {
             modifier = Modifier.fillMaxSize()
         )
 
-        // Before the video arrives: who + status
-        if (connectedAt == null) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.align(Alignment.Center)
-            ) {
-                Text("Administrateur", color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(8.dp))
-                Text("Connexion…", color = Silver)
-            }
+        if (!adminVideoShown) {
+            // Until the admin's first image: who + status, instead of a black screen
+            AdminPlaceholder(icon = null, text = "Connexion en cours…")
         } else if (!admin.camera) {
             // Admin's camera off: initials instead of the last frozen image
-            AdminCameraOff()
+            AdminPlaceholder(icon = Icons.Filled.VideocamOff, text = "Caméra coupée")
         }
 
         Column(
@@ -227,9 +238,9 @@ fun VideoCallScreen(call: IncomingCall) {
     }
 }
 
-/** Covers the admin's video while the admin's camera is off. */
+/** Covers the admin's video: while connecting, or while the admin's camera is off. */
 @Composable
-private fun AdminCameraOff() {
+private fun AdminPlaceholder(icon: ImageVector?, text: String) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -246,10 +257,14 @@ private fun AdminCameraOff() {
             Text("AD", color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(12.dp))
+        Text("Administrateur", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.VideocamOff, contentDescription = null, tint = Silver, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
-            Text("Caméra coupée", color = Silver)
+            icon?.let {
+                Icon(it, contentDescription = null, tint = Silver, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+            }
+            Text(text, color = Silver)
         }
     }
 }

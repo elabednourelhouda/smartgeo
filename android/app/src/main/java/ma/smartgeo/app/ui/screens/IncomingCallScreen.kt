@@ -36,9 +36,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import ma.smartgeo.app.call.CallWatcher
 import ma.smartgeo.app.call.Ringer
+import ma.smartgeo.app.call.WebRtcClient
 import ma.smartgeo.app.data.CallApi
 import ma.smartgeo.app.data.IncomingCall
 import ma.smartgeo.app.ui.theme.*
@@ -59,6 +62,10 @@ fun IncomingCallScreen(call: IncomingCall) {
         val ringer = Ringer(context)
         ringer.start()
         onDispose { ringer.stop() }
+    }
+    // While it rings: load WebRTC (no camera, no micro) so "Accepter" starts faster
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.Default) { WebRtcClient.warmUp(context) }
     }
     BackHandler { /* like a real phone: the agent must choose Accepter or Refuser */ }
 

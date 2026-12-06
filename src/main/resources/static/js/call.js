@@ -7,8 +7,13 @@
     'use strict';
 
     const ICE_SERVERS = [{ urls: 'stun:stun.l.google.com:19302' }];
-    const ICE_GATHERING_TIMEOUT_MS = 3000;   // send the offer anyway after 3 s
-    const POLL_MS = 1000;                    // check the call status every second
+    const ICE_HOST_WAIT_MS = 1000;           // same network: the "host" candidates are enough (1 s max)
+    const ICE_GATHERING_TIMEOUT_MS = 3000;   // no candidate at all yet: send the offer anyway after 3 s
+    const RING_POLL_MS = 500;                // ringing / connecting: check the answer every 500 ms
+    const POLL_MS = 1000;                    // during the call: check the status every second
+    const VIDEO_WAIT_MS = 4000;              // connected but no image after 4 s: show the video area anyway
+    // 640x480, 24 images/s max: arrives fast and stays smooth (like the phone)
+    const MEDIA = { audio: true, video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24, max: 24 } } };
     const AUTO_CLOSE_MS = 4000;              // the end message stays 4 s
 
     const MEDIA_ERRORS = {
@@ -39,6 +44,7 @@
     let pollTimer = null;
     let clockTimer = null;
     let closeTimer = null;
+    let acceptedAt = null;    // performance.now() when the agent's answer arrived (timings in the console)
 
     // ===== Server =====
 
@@ -118,6 +124,10 @@
         endBox.innerHTML = '<p class="sg-call-end-text"></p>';
         endBox.append(close);
 
+        root.querySelector('.sg-call-remote').addEventListener('loadeddata', () => {
+            logStep("première image de l'agent affichée");
+            showVideo();
+        });
         mic.addEventListener('click', () => toggleTrack('audio', mic, MIC));
         cam.addEventListener('click', () => toggleTrack('video', cam, CAM));
         hang.addEventListener('click', () => hangUp());
@@ -138,7 +148,8 @@
         };
     }
 
-    // phase: "ringing" (waiting), "active" (video running), "ended" (message + Fermer)
+    // phase: "ringing" (waiting), "connecting" (accepted, waiting for the first image),
+    // "active" (video running), "ended" (message + Fermer)
     function setPhase(phase, status) {
         ui.root.dataset.phase = phase;
         ui.status.textContent = status || '';
@@ -226,30 +237,51 @@
         clockTimer = setInterval(tick, 1000);
     }
 
+    /** Console line per step, in ms since the agent's answer arrived: shows where the time goes. */
+    function logStep(step) {
+        if (acceptedAt !== null) console.info(`Appel vidéo : +${Math.round(performance.now() - acceptedAt)} ms · ${step}`);
+    }
+
     // ===== WebRTC =====
 
-    // Non-trickle ICE: wait until every candidate is in the description (3 s maximum)
+    // Non-trickle ICE: wait until every candidate is in the description, or 1 s once we have
+    // a "host" candidate (enough on the same network), or 3 s when there is none.
     function waitForIceGathering(peer) {
         if (peer.iceGatheringState === 'complete') return Promise.resolve();
         return new Promise(resolve => {
+            let hosts = 0;
+            const hostTimer = setTimeout(() => { if (hosts > 0) done(); }, ICE_HOST_WAIT_MS);
             const timer = setTimeout(done, ICE_GATHERING_TIMEOUT_MS);
+            function onCandidate(event) {
+                if (event.candidate?.type === 'host') hosts++;
+            }
             function check() {
                 if (peer.iceGatheringState === 'complete') done();
             }
             function done() {
+                clearTimeout(hostTimer);
                 clearTimeout(timer);
+                peer.removeEventListener('icecandidate', onCandidate);
                 peer.removeEventListener('icegatheringstatechange', check);
                 resolve();
             }
+            peer.addEventListener('icecandidate', onCandidate);
             peer.addEventListener('icegatheringstatechange', check);
         });
     }
 
+    /** Agent's first image (or fallback): the video replaces "Connexion en cours…". */
+    function showVideo() {
+        if (pc && ui.root.dataset.phase === 'connecting') setPhase('active', '');
+    }
+
     function onConnectionState() {
         if (!pc) return;
-        if (pc.connectionState === 'connected' && ui.root.dataset.phase !== 'active') {
-            setPhase('active', '');
+        logStep('connexion ' + pc.connectionState);
+        if (pc.connectionState === 'connected' && clockTimer === null) {
             startClock();
+            const mine = attempt;
+            setTimeout(() => { if (mine === attempt) showVideo(); }, VIDEO_WAIT_MS);
         } else if (pc.connectionState === 'failed') {
             hangUp('Connexion vidéo impossible : vérifiez que le téléphone et le PC sont sur le même réseau.');
         }
@@ -265,7 +297,7 @@
 
         let stream;
         try {
-            stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+            stream = await navigator.mediaDevices.getUserMedia(MEDIA);
         } catch (error) {
             if (mine === attempt) finish(MEDIA_ERRORS[error.name] || 'Impossible d\'accéder à la caméra ou au micro.');
             return;
@@ -308,7 +340,9 @@
             const call = await api('GET', `/api/calls/${callId}`);
             if (call.status === 'ACCEPTED' && !answered && pc) {
                 answered = true;
-                setPhase('ringing', 'Connexion…');
+                acceptedAt = performance.now();
+                logStep("réponse de l'agent reçue");
+                setPhase('connecting', 'Connexion en cours…');
                 await pc.setRemoteDescription({ type: 'answer', sdp: call.answer });
             } else if (END_MESSAGES[call.status]) {
                 finish(END_MESSAGES[call.status]);
@@ -318,7 +352,7 @@
             // network hiccup: try again at the next tick
             console.warn('Appel vidéo :', error.message);
         }
-        if (callId !== null) pollTimer = setTimeout(poll, POLL_MS);
+        if (callId !== null) pollTimer = setTimeout(poll, ui.root.dataset.phase === 'active' ? POLL_MS : RING_POLL_MS);
     }
 
     /** "Raccrocher" button (or connection failure): tells the server, then closes. */
@@ -339,9 +373,11 @@
     function finish(message) {
         busy = false;
         attempt++;
+        acceptedAt = null;
         callId = null;
         clearTimeout(pollTimer);
         clearInterval(clockTimer);
+        clockTimer = null;
         if (pc) {
             pc.close();
             pc = null;
