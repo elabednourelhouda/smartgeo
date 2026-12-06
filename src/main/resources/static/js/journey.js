@@ -5,6 +5,7 @@
 const SmartGeoJourney = (() => {
     const STOP_RADIUS_M = 60;
     const STOP_MIN_MINUTES = 5;
+    const DOT_SPACING_M = 250;
 
     const time = iso => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
     const kmh = speed => Math.round((speed || 0) * 3.6);
@@ -58,10 +59,14 @@ const SmartGeoJourney = (() => {
         const inStop = new Set();
         allStops.forEach(s => { for (let k = s.first; k <= s.last; k++) inStop.add(k); });
 
+        // Moving points: at most one dot every ~250 m (a phone sends one every 30 s: too many to draw)
+        let lastDot = null;
         points.forEach((p, i) => {
             if (i === 0 || i === points.length - 1 || inStop.has(i)) return;
+            if (lastDot && meters(lastDot.latitude, lastDot.longitude, p.latitude, p.longitude) < DOT_SPACING_M) return;
+            lastDot = p;
             L.circleMarker([p.latitude, p.longitude], {
-                radius: 4.5, color: '#ffffff', weight: 2, fillColor: '#5271DE', fillOpacity: 1
+                radius: 3.5, color: '#ffffff', weight: 1.5, fillColor: '#2F49B0', fillOpacity: 1
             }).bindTooltip(`En déplacement · ${time(p.recordedAt)} · ${kmh(p.speed)} km/h`).addTo(layer);
         });
 
@@ -99,5 +104,27 @@ const SmartGeoJourney = (() => {
         return legend;
     }
 
-    return { findStops, drawPoints, addLegend, duration, meters, time };
+    /**
+     * Waypoints for OSRM: points closer than 60 m to the previous one are merged
+     * (otherwise OSRM circles around the block to pass through each of them), max 100 points.
+     */
+    function routeWaypoints(latlngs) {
+        const kept = [];
+        latlngs.forEach((p, i) => {
+            const prev = kept.at(-1);
+            const isLast = i === latlngs.length - 1;
+            if (!prev || meters(prev[0], prev[1], p[0], p[1]) >= STOP_RADIUS_M) kept.push(p);
+            else if (isLast) kept[kept.length - 1] = p;
+        });
+        const step = Math.ceil(kept.length / 100);
+        return kept.filter((p, i) => i % step === 0 || i === kept.length - 1);
+    }
+
+    /** OSRM url for a road path through these points (U-turns allowed at each point). */
+    function osrmUrl(latlngs) {
+        const coords = routeWaypoints(latlngs).map(([lat, lng]) => `${lng},${lat}`).join(';');
+        return `https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson&continue_straight=false`;
+    }
+
+    return { findStops, drawPoints, addLegend, duration, meters, time, routeWaypoints, osrmUrl };
 })();

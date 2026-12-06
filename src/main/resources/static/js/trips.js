@@ -146,14 +146,8 @@ function drawTrip(points) {
 
 // ===== 5. Follow the roads with OSRM (fallback: straight lines) =====
 function drawRoute(latlngs) {
-    // Keep at most 100 points (limit of the public OSRM server)
-    const step = Math.ceil(latlngs.length / 100);
-    const sample = latlngs.filter((p, i) => i % step === 0 || i === latlngs.length - 1);
-
-    // OSRM wants "longitude,latitude" pairs separated by ";"
-    const coords = sample.map(([lat, lng]) => `${lng},${lat}`).join(';');
-    // "route" = road path passing through each GPS point, in order
-    const url = `https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson`;
+    // Close points merged + U-turns allowed (see SmartGeoJourney.osrmUrl), max 100 points
+    const url = SmartGeoJourney.osrmUrl(latlngs);
 
     fetch(url)
         .then(response => response.json())

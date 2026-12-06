@@ -72,10 +72,19 @@ object Osrm {
 
     /** Road path through a day of GPS points (max 100 points for the public server): path + meters. */
     suspend fun routeThrough(points: List<LatLng>, io: CoroutineDispatcher = Dispatchers.IO): Pair<List<LatLng>, Double> = withContext(io) {
-        val step = (points.size + 99) / 100
-        val sample = points.filterIndexed { i, _ -> i % step == 0 || i == points.lastIndex }
+        // Points closer than 60 m are merged (otherwise OSRM circles around the block to reach each one)
+        val kept = mutableListOf<LatLng>()
+        points.forEachIndexed { i, p ->
+            val previous = kept.lastOrNull()
+            when {
+                previous == null || metersBetween(previous, p) >= 60.0 -> kept += p
+                i == points.lastIndex -> kept[kept.lastIndex] = p
+            }
+        }
+        val step = (kept.size + 99) / 100
+        val sample = kept.filterIndexed { i, _ -> i % step == 0 || i == kept.lastIndex }
         val coordinates = sample.joinToString(";") { "${it.longitude},${it.latitude}" }
-        val url = URI.create("https://router.project-osrm.org/route/v1/driving/$coordinates?overview=full&geometries=geojson").toURL()
+        val url = URI.create("https://router.project-osrm.org/route/v1/driving/$coordinates?overview=full&geometries=geojson&continue_straight=false").toURL()
         val connection = (url.openConnection() as HttpURLConnection).apply {
             connectTimeout = 8000
             readTimeout = 8000

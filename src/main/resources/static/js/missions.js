@@ -338,10 +338,7 @@ function drawTrip(points) {
 
 function drawRoute(latlngs) {
     if (latlngs.length < 2) return;
-    const step = Math.ceil(latlngs.length / 100); // public OSRM server: 100 points max
-    const sample = latlngs.filter((p, i) => i % step === 0 || i === latlngs.length - 1);
-    const coords = sample.map(([lat, lng]) => `${lng},${lat}`).join(';');
-    fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson`)
+    fetch(SmartGeoJourney.osrmUrl(latlngs))
         .then(r => r.json())
         .then(data => {
             if (data.code !== 'Ok' || !data.routes?.length) throw new Error('No route');
