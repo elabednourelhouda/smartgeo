@@ -26,6 +26,7 @@ let needFit = true;       // zoom on the content after a selection change
 let popupOpen = false;
 let tripKey = '';         // to avoid redrawing the same route every refresh
 let tripMeters = null;
+let unplannedStops = [];  // stops of 5 min+ far from any mission
 
 let editingId = null;     // mission being edited in the panel
 let draft = null;         // { lat, lng } of the mission being placed
@@ -298,24 +299,33 @@ async function loadTrip() {
 function drawTrip(points) {
     tripLayer.clearLayers();
     tripMeters = null;
+    unplannedStops = [];
     updateDistance();
-    if (points.length === 0) return;
+    if (points.length === 0) {
+        renderDetail();
+        return;
+    }
 
     const latlngs = points.map(p => [p.latitude, p.longitude]);
     let meters = 0;
     for (let i = 1; i < latlngs.length; i++) meters += map.distance(latlngs[i - 1], latlngs[i]);
     tripMeters = meters;
-    updateDistance();
 
-    points.forEach((p, i) => {
-        const first = i === 0;
-        L.circleMarker([p.latitude, p.longitude], first
-            ? { radius: 7, color: '#5271DE', weight: 3, fillColor: '#fff', fillOpacity: 1 }
-            : { radius: 3.5, color: '#fff', weight: 1.5, fillColor: '#5271DE', fillOpacity: 1 })
-            .bindTooltip(`${first ? 'Départ · ' : ''}${fmtTime(p.recordedAt)} · ${Math.round((p.speed || 0) * 3.6)} km/h`)
-            .addTo(tripLayer);
-    });
+    // Stops at a mission are already shown by the mission pin; the others are "non prévus"
+    const stops = SmartGeoJourney.findStops(points);
+    const mine = activeOf(missionsOf(selectedId));
+    const atMission = s => mine.some(m =>
+        SmartGeoJourney.meters(s.lat, s.lng, m.latitude, m.longitude) <= Math.max(m.radiusMeters * 1.5, 80));
+    unplannedStops = stops.filter(s => !atMission(s));
+    SmartGeoJourney.drawPoints(tripLayer, points, stops, unplannedStops.map(stop => ({ stop, unplanned: true })));
+
+    // Start of the day
+    L.circleMarker(latlngs[0], { radius: 8, color: '#5271DE', weight: 4, fillColor: '#fff', fillOpacity: 1 })
+        .bindTooltip(`Départ · ${fmtTime(points[0].recordedAt)}`)
+        .addTo(tripLayer);
+
     drawRoute(latlngs);
+    renderDetail();
 }
 
 function drawRoute(latlngs) {
@@ -450,6 +460,14 @@ function agentHtml() {
             <div class="ms-stat"><span class="label">Parcouru</span><span class="value" id="ms-stat-dist">—</span></div>
             <div class="ms-stat"><span class="label">Prochaine</span><span class="value ms-small" id="ms-stat-next">${nextText}</span></div>
         </div>
+        ${unplannedStops.length ? `
+            <div class="ms-section" style="color:#9E1F55">⚠️ Arrêts non prévus</div>
+            <ul class="jr-list">${unplannedStops.map((s, i) => `
+                <li class="unplanned" data-action="stop" data-index="${i}">
+                    <span class="when">${fmtTime(s.from)} → ${fmtTime(s.to)}</span>
+                    <span class="what">${SmartGeoJourney.duration(s.minutes)}</span>
+                </li>`).join('')}
+            </ul>` : ''}
         <div class="ms-section">Journée de ${escapeHtml(firstName(user.name))}</div>
         ${list.length ? `<ul class="ms-tl">${list.map((m, i) => timelineItem(m, i + 1)).join('')}</ul>`
                       : '<div class="ms-muted">Aucune mission ce jour-là. Cliquez sur « Mission » pour en ajouter une.</div>'}`;
@@ -476,7 +494,7 @@ function timelineItem(m, number) {
                 <div class="ms-tl-meta">${escapeHtml(m.address || '')}</div>
                 ${meta.length ? `<div class="ms-tl-meta">${meta.join('<br>')}</div>` : ''}
                 ${m.report ? `<div class="ms-tl-report">📝 ${escapeHtml(m.report)}</div>` : ''}
-                ${m.proofUrl ? `<div class="ms-tl-meta"><a href="${escapeHtml(m.proofUrl)}" target="_blank" rel="noopener">📷 Voir la preuve</a></div>` : ''}
+                ${m.proofUrl ? `<a href="${escapeHtml(m.proofUrl)}" class="ms-proof-link" title="Photo de preuve (cliquer pour agrandir)"><img src="${escapeHtml(m.proofUrl)}" alt="Photo de preuve" class="ms-proof"><span>📷 Photo de preuve</span></a>` : ''}
                 <div class="ms-tl-actions">
                     <button type="button" data-action="focus" data-id="${m.id}" title="Voir sur la carte"><i class="bi bi-geo-alt"></i></button>
                     ${canEdit ? `<button type="button" data-action="edit" data-id="${m.id}" title="Modifier"><i class="bi bi-pencil"></i></button>` : ''}
@@ -505,6 +523,11 @@ el('ms-detail').addEventListener('click', async e => {
                 await api('/api/location-requests', { method: 'POST', headers: jsonHeaders(), body: JSON.stringify({ userId: selectedId }) });
                 toast('Demande de position envoyée ✓ (suivi dans « Demandes »)');
                 return;
+            case 'stop': {
+                const stop = unplannedStops[Number(button.dataset.index)];
+                if (stop) map.setView([stop.lat, stop.lng], 17);
+                return;
+            }
             case 'focus':
                 map.setView([m.latitude, m.longitude], 17);
                 markerByMission[m.id]?.openPopup();
@@ -545,6 +568,7 @@ function select(userId) {
     needFit = true;
     tripKey = '';
     tripMeters = null;
+    unplannedStops = [];
     tripLayer.clearLayers();
     const url = new URL(location.href);
     if (userId === null) url.searchParams.delete('userId');

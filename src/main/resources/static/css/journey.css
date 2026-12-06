@@ -1,0 +1,33 @@
+/* ===== Stops, moving points and legend (Trajets + Missions pages) ===== */
+.jr-stop {
+    display: inline-flex; align-items: center; gap: 3px; white-space: nowrap;
+    background: #fff; color: var(--blue-deep); border: 2px solid var(--blue-deep);
+    border-radius: 999px; padding: 2px 9px 2px 5px; font: 700 .75rem 'DM Sans', sans-serif;
+    box-shadow: 0 1px 5px rgba(23, 23, 23, .25);
+}
+.jr-stop i { font-size: .9rem; line-height: 1; }
+.jr-stop.unplanned { color: var(--rasp-deep); border-color: var(--rasp); background: var(--blush-bg); }
+.jr-stop.mini { padding: 0 3px; box-shadow: none; margin-right: 5px; }
+
+.jr-legend {
+    background: #fff; border-radius: 8px; box-shadow: 0 2px 10px rgba(23, 23, 23, .12);
+    padding: .45rem .7rem; font: .78rem 'DM Sans', sans-serif; color: var(--graphite);
+    display: flex; flex-direction: column; gap: 4px;
+}
+.jr-key { display: flex; align-items: center; }
+.jr-dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; }
+.jr-dot.start { background: #fff; border: 3px solid var(--blue); }
+.jr-dot.end { background: var(--rasp); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); }
+.jr-dot.move { background: var(--blue); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); width: 9px; height: 9px; }
+
+/* Stops list (Trajets page + Missions details) */
+.jr-list { list-style: none; margin: 0; padding: 0; }
+.jr-list li {
+    display: flex; justify-content: space-between; gap: .5rem; align-items: center;
+    border: 1px solid var(--line); border-radius: 8px; padding: .45rem .65rem; margin-bottom: .4rem;
+    font-size: .85rem; cursor: pointer; background: #fff;
+}
+.jr-list li:hover { background: #F8F9FE; }
+.jr-list li.unplanned { border-left: 3px solid var(--rasp); }
+.jr-list .when { color: var(--graphite); }
+.jr-list .what { font-weight: 700; color: var(--ink); }

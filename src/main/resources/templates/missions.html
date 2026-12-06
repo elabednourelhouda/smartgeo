@@ -3,6 +3,7 @@
 <head th:replace="~{fragments :: head('Missions')}"><title>SmartGeo - Missions</title></head>
 <body class="d-flex">
 <link th:href="@{/css/missions.css}" rel="stylesheet">
+<link th:href="@{/css/journey.css}" rel="stylesheet">
 <nav th:replace="~{fragments :: sidebar('missions')}"></nav>
 <div class="flex-grow-1 bg-light">
     <header th:replace="~{fragments :: topbar('Missions')}"></header>
@@ -41,6 +42,8 @@
                 <span><i style="background:#5271DE"></i>Sur place</span>
                 <span><i style="background:#2F49B0"></i>Terminée</span>
                 <span><i class="ring"></i>En retard</span>
+                <span><i style="background:#5271DE;width:8px;height:8px"></i>Trajet (en déplacement)</span>
+                <span><span class="jr-stop mini unplanned"><i class="bi bi-pause-fill"></i></span>Arrêt non prévu</span>
             </div>
         </section>
 
@@ -110,6 +113,7 @@
 <!-- Libraries served by our own server (vendor/: Leaflet 1.9.4, DOMPurify 3.5.1) -->
 <script th:src="@{/js/vendor/leaflet.js}"></script>
 <script th:src="@{/js/vendor/purify.min.js}"></script>
+<script th:src="@{/js/journey.js}"></script>
 <script th:src="@{/js/missions.js}"></script>
 </body>
 </html>

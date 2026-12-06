@@ -1,6 +1,25 @@
 package ma.smartgeo.app.ui.screens
 
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import android.graphics.Paint
+import android.net.Uri
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.core.content.FileProvider
+import androidx.compose.material.icons.outlined.PhotoCamera
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.File
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -160,6 +179,7 @@ fun MissionScreen(missionId: Long, onBack: () -> Unit, onNavigate: (Long) -> Uni
                 InfoLine(Icons.Outlined.MyLocation, "Arrivé à ${formatTime(it)} · " + if (m.autoCheckIn) "pointage automatique (GPS)" else "pointage manuel")
             }
             m.completedAt?.let { InfoLine(Icons.Outlined.CheckCircle, "Terminée à ${formatTime(it)}") }
+            if (m.proofUrl != null) InfoLine(Icons.Outlined.PhotoCamera, "Photo de preuve envoyée à l'administrateur")
 
             if (m.description.isNotBlank()) {
                 Spacer(Modifier.height(10.dp))
@@ -223,9 +243,13 @@ fun MissionScreen(missionId: Long, onBack: () -> Unit, onNavigate: (Long) -> Uni
     if (showFinish && m != null) {
         FinishDialog(
             onDismiss = { showFinish = false },
-            onConfirm = { report ->
+            onConfirm = { report, photo ->
                 showFinish = false
-                act { MissionApi.setStatus(m.id, "DONE", phoneLocation(context) ?: here, report = report) }
+                act {
+                    // 1. the photo proof (the agent is still "Sur place"), 2. the mission is done
+                    if (photo != null) MissionApi.uploadProof(m.id, photo)
+                    MissionApi.setStatus(m.id, "DONE", phoneLocation(context) ?: here, report = report)
+                }
             }
         )
     }
@@ -241,16 +265,67 @@ private fun InfoLine(icon: ImageVector, text: String) {
 }
 
 @Composable
-private fun FinishDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+private fun FinishDialog(onDismiss: () -> Unit, onConfirm: (String, ByteArray?) -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var report by remember { mutableStateOf("") }
+    var photo by remember { mutableStateOf<ByteArray?>(null) }        // JPEG ready to send
+    var preview by remember { mutableStateOf<Bitmap?>(null) }
+    var photoUri by remember { mutableStateOf<Uri?>(null) }
+    var preparing by remember { mutableStateOf(false) }
+
+    // Android's camera app takes the photo and writes it into our private cache (FileProvider)
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        val uri = photoUri
+        if (ok && uri != null) {
+            preparing = true
+            scope.launch {
+                val bitmap = withContext(Dispatchers.IO) { loadScaled(context, uri) }
+                preview = bitmap
+                photo = bitmap?.let { withContext(Dispatchers.IO) { toJpeg(it) } }
+                preparing = false
+            }
+        }
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = PageWhite,
         title = { Text("Terminer la mission", color = Ink) },
         text = {
             Column {
-                Text("Un petit compte rendu pour l'administrateur (facultatif) :", style = MaterialTheme.typography.bodyMedium, color = Graphite)
-                Spacer(Modifier.height(10.dp))
+                Text("Photo de preuve (PV, travail fait…) :", style = MaterialTheme.typography.bodyMedium, color = Graphite)
+                Spacer(Modifier.height(8.dp))
+                val bitmap = preview
+                if (bitmap != null) {
+                    Image(
+                        bitmap = bitmap.asImageBitmap(),
+                        contentDescription = "Photo de preuve",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(150.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .border(1.dp, Line, RoundedCornerShape(8.dp))
+                    )
+                    Spacer(Modifier.height(6.dp))
+                }
+                SgOutlinedButton(
+                    text = when {
+                        preparing -> "Préparation de la photo…"
+                        bitmap == null -> "📷 Prendre une photo"
+                        else -> "📷 Reprendre la photo"
+                    },
+                    enabled = !preparing,
+                    onClick = {
+                        val uri = newPhotoUri(context)
+                        photoUri = uri
+                        camera.launch(uri)
+                    }
+                )
+                Spacer(Modifier.height(14.dp))
+                Text("Compte rendu (facultatif) :", style = MaterialTheme.typography.bodyMedium, color = Graphite)
+                Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
                     value = report,
                     onValueChange = { if (it.length <= 1000) report = it },
@@ -263,13 +338,50 @@ private fun FinishDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(report.trim()) }) { Text("Terminer", color = BlueDeep) }
+            TextButton(enabled = !preparing, onClick = { onConfirm(report.trim(), photo) }) {
+                Text(if (photo != null) "Envoyer et terminer" else "Terminer", color = BlueDeep)
+            }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Annuler", color = Graphite) }
         }
     )
 }
+
+/** Empty file in the app's private cache, shared with the camera app through the FileProvider. */
+private fun newPhotoUri(context: Context): Uri {
+    val folder = File(context.cacheDir, "photos").apply { mkdirs() }
+    val file = File(folder, "preuve-${System.currentTimeMillis()}.jpg")
+    return FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+}
+
+/** Reads the photo, turned the right way up, at most 1280 px wide/high (smaller upload). */
+private fun loadScaled(context: Context, uri: Uri): Bitmap? = try {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
+            val longest = maxOf(info.size.width, info.size.height)
+            if (longest > MAX_PHOTO_PX) {
+                val ratio = MAX_PHOTO_PX.toFloat() / longest
+                decoder.setTargetSize((info.size.width * ratio).toInt(), (info.size.height * ratio).toInt())
+            }
+        }
+    } else {
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            val options = BitmapFactory.Options().apply { inSampleSize = 4 }
+            BitmapFactory.decodeStream(input, null, options)
+        }
+    }
+} catch (e: IOException) {
+    null
+}
+
+private fun toJpeg(bitmap: Bitmap): ByteArray =
+    ByteArrayOutputStream().use { out ->
+        bitmap.compress(Bitmap.CompressFormat.JPEG, 80, out)
+        out.toByteArray()
+    }
+
+private const val MAX_PHOTO_PX = 1280
 
 // ===== Map: check-in zone + mission point (raspberry) + me (cornflower) + route =====
 @Composable

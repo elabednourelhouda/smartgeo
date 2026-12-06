@@ -53,7 +53,8 @@ public class DemoDataLoader {
 
     /**
      * Ali's day, consistent with his demo missions (DemoMissionLoader):
-     * office → Twin Center (mission 1) → Place Mohammed V (mission 2) → on his way to Casa-Port (mission 3).
+     * office → Twin Center (mission 1) → 30 min at a café (unplanned stop) → Place Mohammed V (mission 2)
+     * → on his way to Casa-Port (mission 3).
      * {minutes from now, latitude, longitude, speed}
      */
     private static final double[][] ALI_DAY = {
@@ -63,8 +64,11 @@ public class DemoDataLoader {
             {-178, 33.5893, -7.6326, 0},        // Twin Center: arrived (auto check-in)
             {-165, 33.5894, -7.6328, 0},
             {-150, 33.5892, -7.6325, 0},        // mission 1 done
-            {-125, 33.5893, -7.6327, 0},
-            {-100, 33.5895, -7.6322, 0},        // leaves for mission 2
+            {-145, 33.5884, -7.6338, MOVING},   // leaves Twin Center...
+            {-140, 33.5869, -7.6352, 0},        // ...café in Maârif: UNPLANNED STOP (30 min)
+            {-125, 33.5870, -7.6351, 0},
+            {-110, 33.5869, -7.6353, 0},
+            {-104, 33.5880, -7.6305, MOVING},   // leaves for mission 2
             {-94, 33.5904, -7.6262, MOVING},
             {-89, 33.5917, -7.6218, MOVING},
             {-85, 33.5928, -7.6191, 0},         // Place Mohammed V: arrived

@@ -27,6 +27,7 @@ data class Mission(
     val autoCheckIn: Boolean,     // true = checked in by the GPS
     val completedAt: Instant?,
     val report: String?,
+    val proofUrl: String?,
     val late: Boolean
 ) {
     /** Not reached yet (the GPS can still check the agent in). */
@@ -59,6 +60,10 @@ object MissionApi {
         return parse(JSONObject(ApiClient.putJson("/api/missions/$id/status", body)))
     }
 
+    /** Sends the photo proof (JPEG) taken on site. */
+    suspend fun uploadProof(id: Long, jpeg: ByteArray): Mission =
+        parse(JSONObject(ApiClient.postMultipart("/api/missions/$id/proof", emptyMap(), ApiClient.FilePart("preuve-mission-$id.jpg", jpeg))))
+
     /** The mission to focus on: the one the agent is at, going to, or the next one to do. */
     fun current(list: List<Mission>): Mission? =
         list.firstOrNull { it.status == "ON_SITE" }
@@ -80,6 +85,7 @@ object MissionApi {
         autoCheckIn = o.optBoolean("autoCheckIn", false),
         completedAt = o.text("completedAt")?.let { Instant.parse(it) },
         report = o.text("report"),
+        proofUrl = o.text("proofUrl"),
         late = o.optBoolean("late", false)
     )
 
