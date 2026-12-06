@@ -49,52 +49,15 @@ public class DemoDataLoader {
     /** Demo positions are recognizable by these exact values (a real phone never sends both). */
     private static final float DEMO_ACCURACY = 8f;
     private static final float DEMO_BEARING = 45f;
-    private static final float MOVING = 8.5f;   // m/s ≈ 30 km/h in town
-
-    /**
-     * Ali's day, consistent with his demo missions (DemoMissionLoader):
-     * office → Twin Center (mission 1) → 30 min at a café (unplanned stop) → Place Mohammed V (mission 2)
-     * → on his way to Casa-Port (mission 3).
-     * {minutes from now, latitude, longitude, speed}
-     */
-    private static final double[][] ALI_DAY = {
-            {-205, 33.5862, -7.6195, 0},        // office (start of the day)
-            {-195, 33.5868, -7.6262, MOVING},
-            {-186, 33.5884, -7.6309, MOVING},
-            {-178, 33.5893, -7.6326, 0},        // Twin Center: arrived (auto check-in)
-            {-165, 33.5894, -7.6328, 0},
-            {-150, 33.5892, -7.6325, 0},        // mission 1 done
-            {-145, 33.5884, -7.6338, MOVING},   // leaves Twin Center...
-            {-140, 33.5869, -7.6352, 0},        // ...café in Maârif: UNPLANNED STOP (30 min)
-            {-125, 33.5870, -7.6351, 0},
-            {-110, 33.5869, -7.6353, 0},
-            {-104, 33.5880, -7.6305, MOVING},   // leaves for mission 2
-            {-94, 33.5904, -7.6262, MOVING},
-            {-89, 33.5917, -7.6218, MOVING},
-            {-85, 33.5928, -7.6191, 0},         // Place Mohammed V: arrived
-            {-72, 33.5927, -7.6193, 0},
-            {-60, 33.5929, -7.6190, 0},         // mission 2 done
-            {-40, 33.5928, -7.6192, 0},
-            {-20, 33.5927, -7.6190, 0},
-            {-10, 33.5935, -7.6178, MOVING},    // leaves for mission 3 (late)
-            {-5, 33.5951, -7.6160, MOVING},
-            {0, 33.5966, -7.6146, MOVING}       // now
-    };
-
-    /** Malak: arrived at the Marché Central 15 min ago, then paused her sharing. */
-    private static final double[][] MALAK_DAY = {
-            {-35, 33.5898, -7.6108, MOVING},
-            {-25, 33.5928, -7.6139, MOVING},
-            {-15, 33.5960, -7.6170, 0},
-            {-2, 33.5961, -7.6171, 0}
-    };
-
-    /** Nora: stopped sending 3 hours ago, before reaching her missions. */
-    private static final double[][] NORA_DAY = {
-            {-200, 33.5862, -7.6195, 0},
-            {-190, 33.5852, -7.6290, MOVING},
-            {-180, 33.5843, -7.6345, MOVING}
-    };
+    // Places of the demo day, same as the demo missions in DemoMissionLoader (latitude, longitude)
+    private static final double[] OFFICE = {33.5862, -7.6195};
+    private static final double[] TWIN_CENTER = {33.5893, -7.6326};          // Ali's mission 1
+    private static final double[] CAFE_MAARIF = {33.5869, -7.6352};          // Ali's unplanned stop
+    private static final double[] PLACE_MOHAMMED_V = {33.5928, -7.6191};     // Ali's mission 2
+    private static final double[] CASA_PORT = {33.5998, -7.6127};            // Ali's mission 3 (on his way, late)
+    private static final double[] MALAK_START = {33.5898, -7.6108};
+    private static final double[] MARCHE_CENTRAL = {33.5960, -7.6170};       // Malak's mission
+    private static final double[] MAARIF = {33.5830, -7.6390};               // Nora's mission
 
     private final AccountRepository accountRepository;
     private final UserRepository userRepository;
@@ -157,30 +120,46 @@ public class DemoDataLoader {
         // Remove today's demo points from previous starts (real GPS points are kept)
         clearTodayDemoPositions(ali, malak, nora);
 
-        // Ali: whole day consistent with his missions, last point = now → "Partage actif"
+        // Ali: whole day consistent with his missions, on real roads, last point = now → "Partage actif"
         ali.setSharingEnabled(true);
-        Position aliLast = addDay(ali, ALI_DAY, 96, 58);
+        DemoDay aliDay = new DemoDay()
+                .stay(OFFICE, -215, -205)
+                .drive(OFFICE, TWIN_CENTER, -205, -178, 1, false)
+                .stay(TWIN_CENTER, -178, -145)                    // mission 1 (auto check-in)
+                .drive(TWIN_CENTER, CAFE_MAARIF, -145, -140, 1, false)
+                .stay(CAFE_MAARIF, -140, -105)                    // 35 min at a café: UNPLANNED STOP
+                .drive(CAFE_MAARIF, PLACE_MOHAMMED_V, -105, -85, 1, false)
+                .stay(PLACE_MOHAMMED_V, -85, -10)                 // mission 2
+                .drive(PLACE_MOHAMMED_V, CASA_PORT, -10, 0, 0.6, true);   // on his way to mission 3 (late)
+        Position aliLast = addDay(ali, aliDay.points(), 96, 58);
 
-        // Malak: on site, sharing paused → "En pause"
-        addDay(malak, MALAK_DAY, 71, 23);
+        // Malak: arrived at the Marché Central 15 min ago, then paused her sharing → "En pause"
+        DemoDay malakDay = new DemoDay()
+                .stay(MALAK_START, -45, -35)
+                .drive(MALAK_START, MARCHE_CENTRAL, -35, -15, 1, false)
+                .stay(MARCHE_CENTRAL, -15, -2);
+        addDay(malak, malakDay.points(), 71, 23);
         malak.setSharingEnabled(false);
 
-        // Nora: last position 3 hours ago → "Position ancienne"
+        // Nora: stopped sending 3 hours ago, on her way to her mission → "Position ancienne" + low battery
         nora.setSharingEnabled(true);
-        addDay(nora, NORA_DAY, 34, 12);   // low battery: the dashboard warns the admin
+        DemoDay noraDay = new DemoDay()
+                .stay(OFFICE, -215, -200)
+                .drive(OFFICE, MAARIF, -200, -180, 0.55, true);
+        addDay(nora, noraDay.points(), 34, 12);
 
         return aliLast;
     }
 
-    /** Adds a day of points; the battery goes down from batteryStart to batteryEnd (%). */
-    private Position addDay(User user, double[][] day, int batteryStart, int batteryEnd) {
+    /** Adds a day of points {minutes, lat, lng, speed}; the battery goes down from batteryStart to batteryEnd (%). */
+    private Position addDay(User user, List<double[]> day, int batteryStart, int batteryEnd) {
         Instant now = Instant.now();
         Position last = null;
-        for (int i = 0; i < day.length; i++) {
-            double[] p = day[i];
-            Instant when = now.plus(Duration.ofMinutes((long) p[0]));
-            int battery = day.length == 1 ? batteryEnd
-                    : batteryStart - (batteryStart - batteryEnd) * i / (day.length - 1);
+        for (int i = 0; i < day.size(); i++) {
+            double[] p = day.get(i);
+            Instant when = now.plusSeconds(Math.round(p[0] * 60));
+            int battery = day.size() == 1 ? batteryEnd
+                    : batteryStart - (batteryStart - batteryEnd) * i / (day.size() - 1);
             last = newPosition(user, p[1], p[2], (float) p[3], when);
             last.setBattery(battery);
         }
