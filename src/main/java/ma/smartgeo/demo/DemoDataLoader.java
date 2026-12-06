@@ -49,7 +49,7 @@ public class DemoDataLoader {
     /** Demo positions are recognizable by these exact values (a real phone never sends both). */
     private static final float DEMO_ACCURACY = 8f;
     private static final float DEMO_BEARING = 45f;
-    // Places of the demo day (same as the demo missions in DemoMissionLoader) — {latitude, longitude}
+    // Places of the demo day, same as the demo missions in DemoMissionLoader (latitude, longitude)
     private static final double[] OFFICE = {33.5862, -7.6195};
     private static final double[] TWIN_CENTER = {33.5893, -7.6326};          // Ali's mission 1
     private static final double[] CAFE_MAARIF = {33.5869, -7.6352};          // Ali's unplanned stop

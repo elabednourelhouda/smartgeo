@@ -12,8 +12,6 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * Demo data only: the real road between 2 places (public OSRM server), so the demo GPS points
@@ -23,7 +21,6 @@ final class DemoRoads {
 
     private static final Logger log = LoggerFactory.getLogger(DemoRoads.class);
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
-    private static final Pattern GEOMETRY = Pattern.compile("\"geometry\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"");
 
     private DemoRoads() {
     }
@@ -40,9 +37,9 @@ final class DemoRoads {
                     .GET()
                     .build();
             String body = HTTP.send(request, HttpResponse.BodyHandlers.ofString()).body();
-            Matcher matcher = GEOMETRY.matcher(body);
-            if (matcher.find()) {
-                List<double[]> path = decode(matcher.group(1).replace("\\\\", "\\"));
+            String geometry = geometryOf(body);
+            if (geometry != null) {
+                List<double[]> path = decode(geometry);
                 if (path.size() >= 2) return path;
             }
         } catch (IOException e) {
@@ -51,6 +48,24 @@ final class DemoRoads {
             Thread.currentThread().interrupt();
         }
         return List.of(from, to);
+    }
+
+    /** The text of "geometry":"…" in OSRM's JSON answer (JSON escapes like \\ undone), or null. */
+    static String geometryOf(String json) {
+        String key = "\"geometry\":\"";
+        int start = json.indexOf(key);
+        if (start < 0) return null;
+        StringBuilder value = new StringBuilder();
+        for (int i = start + key.length(); i < json.length(); i++) {
+            char c = json.charAt(i);
+            if (c == '"') return value.toString();
+            if (c == '\\' && i + 1 < json.length()) {
+                i++;
+                c = json.charAt(i);
+            }
+            value.append(c);
+        }
+        return null;
     }
 
     /** Google "encoded polyline" (what OSRM sends) → [lat, lng] points. */
@@ -80,7 +95,7 @@ final class DemoRoads {
             result |= (chunk & 0x1f) << shift;
             shift += 5;
         } while (chunk >= 0x20);
-        int value = (result & 1) != 0 ? ~(result >> 1) : (result >> 1);
+        int value = (result & 1) == 0 ? (result >> 1) : ~(result >> 1);
         return new int[]{value, index};
     }
 }
