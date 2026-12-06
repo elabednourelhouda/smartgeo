@@ -1,71 +1,82 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments :: head('Tableau de bord')}"></head>
+<head th:replace="~{fragments :: head('Tableau de bord')}"><title>SmartGeo - Tableau de bord</title></head>
 <body class="d-flex">
+<link th:href="@{/css/dashboard.css}" rel="stylesheet">
 <nav th:replace="~{fragments :: sidebar('dashboard')}"></nav>
 <div class="flex-grow-1 bg-light">
     <header th:replace="~{fragments :: topbar('Tableau de bord')}"></header>
 
-    <main class="p-4">
+    <main class="db-main">
 
-        <!-- ===== 5 statistic cards ===== -->
-        <div class="row g-3 mb-4 row-cols-2 row-cols-lg-5">
-            <div class="col">
-                <div class="sg-card">
-                    <div class="label"><i class="bi bi-people me-1"></i>Utilisateurs</div>
-                    <div class="value" id="stat-total">–</div>
-                </div>
+        <!-- ===== Greeting + quick actions ===== -->
+        <div class="db-hello">
+            <div>
+                <div class="db-date" id="db-date"></div>
+                <h2 class="db-title" id="db-title">Bonjour 👋</h2>
             </div>
-            <div class="col">
-                <div class="sg-card sg-card-blue">
-                    <div class="label"><i class="bi bi-broadcast me-1"></i>Partage actif</div>
-                    <div class="value value-blue" id="stat-sharing">–</div>
-                </div>
-            </div>
-            <div class="col">
-                <div class="sg-card">
-                    <div class="label"><i class="bi bi-pause-circle me-1"></i>En pause</div>
-                    <div class="value value-violet" id="stat-paused">–</div>
-                </div>
-            </div>
-            <div class="col">
-                <div class="sg-card">
-                    <div class="label"><i class="bi bi-clock-history me-1"></i>Position ancienne</div>
-                    <div class="value value-grey" id="stat-stale">–</div>
-                </div>
-            </div>
-            <div class="col">
-                <div class="sg-card sg-card-blush">
-                    <div class="label"><i class="bi bi-envelope me-1"></i>Messages non lus</div>
-                    <div class="value" id="stat-unread">–</div>
-                </div>
+            <div class="d-flex gap-2">
+                <a href="/requests" class="btn-sg-secondary text-decoration-none"><i class="bi bi-crosshair me-1"></i>Demander une position</a>
+                <a href="/missions" class="btn-sg-primary text-decoration-none"><i class="bi bi-plus-lg me-1"></i>Nouvelle mission</a>
             </div>
         </div>
 
-        <!-- ===== Latest positions ===== -->
-        <div class="sg-card p-0">
-            <div class="d-flex justify-content-between align-items-center px-4 py-3 border-bottom">
-                <h2 class="section-title">Dernières positions</h2>
-                <a href="/map" class="btn-sg-secondary text-decoration-none"><i class="bi bi-map me-1"></i>Voir la carte</a>
-            </div>
-            <table class="table sg-table mb-0">
-                <thead>
-                <tr>
-                    <th>Utilisateur</th>
-                    <th>Statut</th>
-                    <th>Dernière transmission</th>
-                    <th>Précision</th>
-                </tr>
-                </thead>
-                <tbody id="latest-positions">
-                <tr><td colspan="4" class="text-center py-4">Chargement…</td></tr>
-                </tbody>
-            </table>
+        <!-- ===== The day in 5 numbers (one strip) ===== -->
+        <div class="db-strip">
+            <a href="/missions" class="db-num">
+                <span class="label">Missions terminées</span>
+                <span class="value" id="kpi-missions">–</span>
+                <span class="db-bar"><span id="kpi-missions-bar"></span></span>
+            </a>
+            <a href="/missions" class="db-num">
+                <span class="label">En retard</span>
+                <span class="value" id="kpi-late">–</span>
+            </a>
+            <a href="/map" class="db-num">
+                <span class="label">Agents en partage</span>
+                <span class="value" id="kpi-field">–</span>
+            </a>
+            <a href="/trips" class="db-num">
+                <span class="label">Distance aujourd'hui</span>
+                <span class="value" id="kpi-km">–</span>
+            </a>
+            <a href="/messages" class="db-num">
+                <span class="label">Messages non lus</span>
+                <span class="value" id="kpi-unread">–</span>
+            </a>
+        </div>
+
+        <div class="db-grid">
+            <!-- ===== Agents: the heart of the page (problems first) ===== -->
+            <section class="db-panel">
+                <div class="db-panel-head">
+                    <div>
+                        <h2 class="db-h">Agents</h2>
+                        <div class="db-sub" id="db-agents-sub">&nbsp;</div>
+                    </div>
+                    <span class="db-updated" id="db-updated"></span>
+                </div>
+                <div id="db-agents"><div class="db-empty">Chargement…</div></div>
+            </section>
+
+            <!-- ===== Map + activity ===== -->
+            <aside class="db-side">
+                <section class="db-panel p-0 overflow-hidden">
+                    <div id="db-map" class="db-map"></div>
+                </section>
+                <section class="db-panel">
+                    <h2 class="db-h mb-2">Activité récente</h2>
+                    <ul id="db-activity" class="db-activity"><li class="db-empty">Chargement…</li></ul>
+                </section>
+            </aside>
         </div>
 
     </main>
 </div>
 
+<script th:src="@{/js/vendor/leaflet.js}"></script>
+<script th:src="@{/js/vendor/purify.min.js}"></script>
+<script th:src="@{/js/journey.js}"></script>
 <script th:src="@{/js/dashboard.js}"></script>
 </body>
 </html>

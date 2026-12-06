@@ -1,0 +1,70 @@
+/* ===== Dashboard =====
+   Color rule: blue = actions/progress, raspberry = ONLY what needs attention, grey = the rest. */
+.db-main { padding: 1.6rem 2rem 2rem; max-width: 1500px; }
+
+.db-hello { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.4rem; }
+.db-date { color: var(--graphite); font-size: .85rem; text-transform: capitalize; }
+.db-title { font-size: 1.5rem; font-weight: 700; margin: .1rem 0 0; letter-spacing: -.3px; }
+
+/* One strip, 5 numbers */
+.db-strip {
+    display: grid; grid-template-columns: repeat(5, 1fr);
+    border: 1px solid var(--line); border-radius: 12px; margin-bottom: 1.6rem; background: #fff;
+}
+.db-num { display: flex; flex-direction: column; gap: .2rem; padding: 1rem 1.3rem; text-decoration: none; color: var(--ink); }
+.db-num + .db-num { border-left: 1px solid var(--line); }
+.db-num:hover { background: #FAFAFB; color: var(--ink); }
+.db-num:first-child { border-radius: 12px 0 0 12px; }
+.db-num:last-child { border-radius: 0 12px 12px 0; }
+.db-num .label { font-size: .8rem; color: var(--graphite); }
+.db-num .value { font-size: 1.9rem; font-weight: 700; line-height: 1.15; letter-spacing: -.5px; }
+.db-num .value.attention { color: var(--rasp); }
+.db-bar { display: block; height: 4px; background: #EEF0F4; border-radius: 2px; overflow: hidden; margin-top: .35rem; }
+.db-bar > span { display: block; height: 100%; width: 0; background: var(--blue); border-radius: 2px; transition: width .4s; }
+
+/* Layout */
+.db-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr); gap: 1.4rem; align-items: start; }
+@media (max-width: 1200px) { .db-grid { grid-template-columns: 1fr; } .db-strip { grid-template-columns: repeat(3, 1fr); } }
+.db-side { display: flex; flex-direction: column; gap: 1.4rem; }
+.db-panel { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 1.1rem 1.3rem; }
+.db-panel-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: .6rem; }
+.db-h { font-size: 1.05rem; font-weight: 700; margin: 0; }
+.db-sub { font-size: .85rem; color: var(--graphite); margin-top: .1rem; }
+.db-sub .attention { color: var(--rasp); font-weight: 700; }
+.db-updated { font-size: .75rem; color: #9A9AA2; }
+.db-empty { color: var(--graphite); font-size: .9rem; }
+
+/* Agent rows */
+.db-agent {
+    display: grid; grid-template-columns: 40px minmax(0, 1fr) 110px 18px; gap: 1rem; align-items: center;
+    padding: .85rem .4rem; text-decoration: none; color: var(--ink); border-top: 1px solid var(--line);
+}
+.db-agent:hover { background: #FAFAFB; color: var(--ink); }
+.db-avatar {
+    width: 40px; height: 40px; border-radius: 50%; position: relative;
+    display: flex; align-items: center; justify-content: center;
+    background: #F1F2F6; color: var(--ink); font-weight: 700; font-size: .85rem;
+}
+.db-avatar .dot { position: absolute; right: -1px; bottom: -1px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; }
+.db-agent .name { font-weight: 700; font-size: .95rem; }
+.db-agent .state { font-size: .8rem; color: var(--graphite); margin-left: .4rem; font-weight: 400; }
+.db-agent .now { font-size: .85rem; color: var(--graphite); margin-top: .1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.db-agent .now i { margin-right: .3rem; }
+.db-issues { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .4rem; }
+.db-issue { font-size: .75rem; font-weight: 500; color: var(--rasp-deep); background: var(--blush-bg); border-radius: 999px; padding: .1rem .55rem; }
+.db-issue.soft { color: var(--graphite); background: #F1F2F6; }
+.db-progress { text-align: right; }
+.db-progress .count { font-weight: 700; font-size: .95rem; }
+.db-progress .count small { font-weight: 400; color: var(--graphite); font-size: .78rem; }
+.db-chev { color: #B4B4BC; }
+
+/* Map */
+.db-map { height: 290px; }
+
+/* Activity */
+.db-activity { list-style: none; margin: 0; padding: 0; }
+.db-activity li { display: grid; grid-template-columns: 44px 1fr; gap: .4rem; padding: .5rem 0; font-size: .86rem; border-top: 1px solid #F1F1F3; }
+.db-activity li:first-child { border-top: none; }
+.db-activity .t { color: #9A9AA2; font-variant-numeric: tabular-nums; }
+.db-activity .who { font-weight: 700; }
+.db-activity .attention { color: var(--rasp); }
