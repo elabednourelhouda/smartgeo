@@ -34,6 +34,8 @@ function escapeHtml(text) {
 }
 const fileNameOf = msg => msg.fileName || decodeURIComponent(msg.fileUrl.split('/').pop());
 const isImage = name => /\.(png|jpe?g|gif|webp)$/i.test(name);
+const isAudio = name => /\.(m4a|aac|mp3|ogg|webm)$/i.test(name);
+let phones = {};           // userId -> phone number (for the "call" button)
 
 // ===== Talking to the server =====
 // CSRF security code, required by the server for PUT / POST
@@ -66,10 +68,12 @@ async function errorMessage(response) {
 // ===== 1. Load who I am + the conversations =====
 Promise.all([
     getJson('/api/auth/me'),
-    getJson('/api/conversations')
-]).then(([me, c]) => {
+    getJson('/api/conversations'),
+    getJson('/api/admin/users').catch(() => [])
+]).then(([me, c, users]) => {
     ADMIN_ID = me.id;
     conversations = c;
+    users.forEach(u => { if (u.phone) phones[u.id] = u.phone; });
     renderList();
     setInterval(refresh, REFRESH_MS);
 })
@@ -133,7 +137,11 @@ async function openConversation(userId) {
     $('chat').classList.remove('d-none');
     $('chat-avatar').textContent = initials(conv.userName);
     $('chat-name').textContent = conv.userName;
-    $('chat-sub').textContent = `ID ${conv.userId}`;
+    const phone = phones[conv.userId];
+    $('chat-sub').textContent = phone ? `ID ${conv.userId} · ${phone}` : `ID ${conv.userId}`;
+    const call = $('chat-call');
+    call.classList.toggle('d-none', !phone);
+    if (phone) call.href = `tel:${phone.replace(/[^0-9+]/g, '')}`;
     $('chat-body').innerHTML = '<p class="conv-empty">Chargement…</p>';
     removeAttachment();
     renderList();
@@ -184,7 +192,9 @@ function renderChat() {
         let file = '';
         if (m.fileUrl) {
             const name = fileNameOf(m);
-            file = isImage(name)
+            if (isAudio(name)) {
+                file = `<div class="chat-voice"><i class="bi bi-mic-fill"></i><audio controls preload="none" src="${m.fileUrl}"></audio></div>`;
+            } else file = isImage(name)
                 ? `<a href="${m.fileUrl}" target="_blank"><img src="${m.fileUrl}" class="chat-img" alt="${escapeHtml(name)}"></a>`
                 : `<a href="${m.fileUrl}" target="_blank" class="chat-file">
                        <i class="bi bi-file-earmark-text"></i><span>${escapeHtml(name)}</span>
@@ -261,7 +271,7 @@ $('chat-form').addEventListener('submit', async event => {
         const msg = await response.json();
 
         messages.push(msg);
-        updateConversation(activeUserId, text || `Pièce jointe : ${msg.fileName}`, msg.sentAt);
+        updateConversation(activeUserId, text || (isAudio(msg.fileName || '') ? 'Message vocal' : `Pièce jointe : ${msg.fileName}`), msg.sentAt);
         $('chat-input').value = '';
         removeAttachment();
         renderList();
@@ -276,3 +286,49 @@ function updateConversation(userId, preview, sentAt) {
     conv.lastMessage = preview;
     conv.lastSentAt = sentAt;
 }
+// ===== 7. Voice messages: click 🎙 to record, click again to send =====
+let recorder = null;
+let recordTimer = null;
+
+$('chat-mic').addEventListener('click', async () => {
+    if (recorder) {          // second click: stop → the message is sent
+        recorder.stop();
+        return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+        showSendError("Ce navigateur ne peut pas enregistrer l'audio.");
+        return;
+    }
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const chunks = [];
+        recorder = new MediaRecorder(stream);
+        recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+        recorder.onstop = () => {
+            stream.getTracks().forEach(track => track.stop());
+            clearInterval(recordTimer);
+            $('chat-mic').classList.remove('recording');
+            $('chat-mic').innerHTML = '<i class="bi bi-mic"></i>';
+            recorder = null;
+            const blob = new Blob(chunks, { type: chunks[0]?.type || 'audio/webm' });
+            if (blob.size < 2000) {
+                showSendError('Message vocal trop court.');
+                return;
+            }
+            pendingFile = new File([blob], 'message-vocal.webm', { type: blob.type });
+            $('chat-form').requestSubmit();   // sent like an attachment
+        };
+        recorder.start();
+        const started = Date.now();
+        $('chat-mic').classList.add('recording');
+        const tick = () => {
+            const s = Math.floor((Date.now() - started) / 1000);
+            $('chat-mic').innerHTML = `<i class="bi bi-stop-fill"></i> ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+            if (s >= 120) recorder?.stop();   // 2 minutes max
+        };
+        tick();
+        recordTimer = setInterval(tick, 500);
+    } catch {
+        showSendError('Autorisez le micro dans le navigateur pour envoyer un message vocal.');
+    }
+});

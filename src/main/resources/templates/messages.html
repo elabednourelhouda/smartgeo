@@ -2,6 +2,7 @@
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('Messagerie')}"></head>
 <body class="d-flex">
+<link th:href="@{/css/voice.css}" rel="stylesheet">
 <nav th:replace="~{fragments :: sidebar('messages')}"></nav>
 <div class="flex-grow-1 bg-light">
     <header th:replace="~{fragments :: topbar('Messagerie')}"></header>
@@ -36,6 +37,7 @@
                             <div class="chat-name" id="chat-name"></div>
                             <div class="user-id" id="chat-sub"></div>
                         </div>
+                        <a id="chat-call" class="chat-call d-none" title="Appeler l'agent"><i class="bi bi-telephone"></i></a>
                     </div>
 
                     <div id="chat-body" class="chat-body"></div>
@@ -46,9 +48,10 @@
                             <label class="chat-attach" title="Joindre un fichier">
                                 <i class="bi bi-paperclip"></i>
                                 <span class="visually-hidden">Joindre un fichier</span>
-                                <input type="file" id="chat-file" accept="image/*,.pdf" hidden>
+                                <input type="file" id="chat-file" accept="image/*,.pdf,audio/*" hidden>
                             </label>
                             <textarea id="chat-input" rows="1" placeholder="Écrire un message…" aria-label="Message"></textarea>
+                            <button type="button" id="chat-mic" class="chat-mic" title="Message vocal" aria-label="Message vocal"><i class="bi bi-mic"></i></button>
                             <button type="submit" class="chat-send" aria-label="Envoyer"><i class="bi bi-send"></i></button>
                         </div>
                     </form>

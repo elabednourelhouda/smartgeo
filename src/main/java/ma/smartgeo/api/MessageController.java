@@ -77,11 +77,23 @@ public class MessageController {
     @GetMapping("/files/{folder}/{name}")
     public ResponseEntity<Resource> file(@PathVariable String folder, @PathVariable String name) throws IOException {
         Path path = fileStorageService.load(folder, name);
-        String type = Files.probeContentType(path);
+        String type = audioType(name);
+        if (type == null) type = Files.probeContentType(path);
         return ResponseEntity.ok()
                 .contentType(type == null ? MediaType.APPLICATION_OCTET_STREAM : MediaType.parseMediaType(type))
                 .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + name + "\"")
                 .body(new FileSystemResource(path));
+    }
+
+    /** Voice messages: Windows doesn't always know these types, so we say them ourselves. */
+    private static String audioType(String name) {
+        String lower = name.toLowerCase(java.util.Locale.ROOT);
+        if (lower.endsWith(".m4a")) return "audio/mp4";
+        if (lower.endsWith(".aac")) return "audio/aac";
+        if (lower.endsWith(".mp3")) return "audio/mpeg";
+        if (lower.endsWith(".ogg")) return "audio/ogg";
+        if (lower.endsWith(".webm")) return "audio/webm";
+        return null;
     }
 
     private Account current(Principal principal) {

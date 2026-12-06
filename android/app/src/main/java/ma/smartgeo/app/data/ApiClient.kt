@@ -28,6 +28,18 @@ object ApiClient {
 
     suspend fun get(path: String): String = send("GET", path, null)
 
+    /** Downloads a file (e.g. a voice message) with the login token. */
+    suspend fun getBytes(path: String): ByteArray = withContext(Dispatchers.IO) {
+        val connection = open("GET", path)
+        try {
+            val code = connection.responseCode
+            if (code !in 200..299) throw ApiException(code, "Fichier indisponible (erreur $code).")
+            connection.inputStream.use { it.readBytes() }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     suspend fun postJson(path: String, body: JSONObject): String = send("POST", path, body.toString())
 
     suspend fun putJson(path: String, body: JSONObject?): String = send("PUT", path, body?.toString())
