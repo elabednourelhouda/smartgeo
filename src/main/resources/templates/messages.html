@@ -3,6 +3,7 @@
 <head th:replace="~{fragments :: head('Messagerie')}"></head>
 <body class="d-flex">
 <link th:href="@{/css/voice.css}" rel="stylesheet">
+<link th:href="@{/css/call.css}" rel="stylesheet">
 <nav th:replace="~{fragments :: sidebar('messages')}"></nav>
 <div class="flex-grow-1 bg-light">
     <header th:replace="~{fragments :: topbar('Messagerie')}"></header>
@@ -38,6 +39,7 @@
                             <div class="user-id" id="chat-sub"></div>
                         </div>
                         <a id="chat-call" class="chat-call d-none" title="Appeler l'agent"><i class="bi bi-telephone"></i></a>
+                        <button type="button" id="chat-video" class="chat-call chat-video" title="Appel vidéo" aria-label="Appel vidéo"><i class="bi bi-camera-video"></i></button>
                     </div>
 
                     <div id="chat-body" class="chat-body"></div>
@@ -63,5 +65,6 @@
 </div>
 
 <script th:src="@{/js/messages.js}"></script>
+<script th:src="@{/js/call.js}"></script>
 </body>
 </html>
