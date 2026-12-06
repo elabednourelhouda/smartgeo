@@ -31,3 +31,37 @@
 .jr-list li.unplanned { border-left: 3px solid var(--rasp); }
 .jr-list .when { color: var(--graphite); }
 .jr-list .what { font-weight: 700; color: var(--ink); }
+
+/* ===== Replay of a trip (Trajets page) ===== */
+.rp-bar {
+    position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 600;
+    width: min(680px, calc(100% - 40px)); display: flex; align-items: center; gap: .9rem;
+    background: #fff; border-radius: 14px; padding: .6rem .9rem; box-shadow: 0 6px 24px rgba(23, 23, 23, .18);
+}
+.rp-play {
+    flex-shrink: 0; width: 44px; height: 44px; border-radius: 50%; border: none;
+    background: var(--blue-deep); color: #fff; font-size: 1.4rem; display: flex; align-items: center; justify-content: center;
+}
+.rp-play:hover { background: #3D57BC; }
+.rp-mid { flex: 1; min-width: 0; }
+.rp-top { display: flex; align-items: baseline; gap: .6rem; }
+.rp-clock { font-weight: 700; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.rp-state { font-size: .82rem; color: var(--graphite); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rp-state.event { color: var(--rasp-deep); font-weight: 700; }
+.rp-slider { width: 100%; accent-color: var(--blue-deep); }
+.rp-speed { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; flex-shrink: 0; }
+.rp-speed button { border: none; background: #fff; font-size: .75rem; padding: .3rem .5rem; color: var(--graphite); }
+.rp-speed button + button { border-left: 1px solid var(--line); }
+.rp-speed button.active { background: var(--blue-pale); color: var(--blue-deep); font-weight: 700; }
+
+.rp-agent {
+    width: 22px; height: 22px; border-radius: 50%; background: var(--rasp);
+    border: 3px solid #fff; box-shadow: 0 0 0 4px rgba(196, 43, 107, .25), 0 2px 6px rgba(23, 23, 23, .3);
+}
+.rp-pin {
+    width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; color: #fff;
+    display: flex; align-items: center; justify-content: center; font: 700 .8rem 'DM Sans', sans-serif;
+    box-shadow: 0 1px 5px rgba(23, 23, 23, .35); transition: background .3s;
+}
+.jr-where { font-size: .78rem; color: var(--graphite); margin-top: .15rem; }
+.jr-list li.unplanned .jr-where { color: var(--rasp-deep); font-weight: 500; }

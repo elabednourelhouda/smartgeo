@@ -54,7 +54,26 @@
 
             <!-- ===== Right: map ===== -->
             <div class="col-lg-8">
-                <div id="map" style="height: calc(100vh - 140px);"></div>
+                <div class="position-relative">
+                    <div id="map" style="height: calc(100vh - 140px);"></div>
+
+                    <!-- ===== Replay of the day ▶ ===== -->
+                    <div id="replay-bar" class="rp-bar d-none">
+                        <button type="button" id="rp-play" class="rp-play" title="Rejouer le trajet"><i class="bi bi-play-fill"></i></button>
+                        <div class="rp-mid">
+                            <div class="rp-top">
+                                <span id="rp-clock" class="rp-clock">--:--</span>
+                                <span id="rp-state" class="rp-state"></span>
+                            </div>
+                            <input type="range" id="rp-slider" class="rp-slider" min="0" max="1000" value="0" aria-label="Moment du trajet">
+                        </div>
+                        <div class="rp-speed" role="group" aria-label="Vitesse">
+                            <button type="button" data-speed="60" title="1 seconde = 1 minute de la journée">Lent</button>
+                            <button type="button" data-speed="300" class="active" title="1 seconde = 5 minutes de la journée">Normal</button>
+                            <button type="button" data-speed="1200" title="1 seconde = 20 minutes de la journée">Rapide</button>
+                        </div>
+                    </div>
+                </div>
             </div>
 
         </div>

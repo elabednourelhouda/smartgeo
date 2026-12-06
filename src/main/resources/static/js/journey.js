@@ -73,7 +73,7 @@ const SmartGeoJourney = (() => {
                     className: '',
                     html: `<div class="jr-stop ${unplanned ? 'unplanned' : ''}"><i class="bi bi-pause-fill"></i>${label}</div>`,
                     iconSize: null,
-                    iconAnchor: [14, 14]
+                    iconAnchor: [-12, 12]   // the pill sits just to the RIGHT of the place (doesn't hide pins)
                 })
             }).bindTooltip(`${unplanned ? 'Arrêt non prévu' : 'Arrêt'} de ${duration(stop.minutes)} · ${time(stop.from)} → ${time(stop.to)}`)
                 .addTo(layer);
@@ -81,7 +81,7 @@ const SmartGeoJourney = (() => {
     }
 
     /** Legend in the bottom-left corner of a Leaflet map. items: subset of the keys below. */
-    function addLegend(map, items) {
+    function addLegend(map, items, position = 'bottomleft') {
         const all = {
             start: '<span class="jr-key"><i class="jr-dot start"></i>Départ</span>',
             end: '<span class="jr-key"><i class="jr-dot end"></i>Arrivée / position actuelle</span>',
@@ -89,7 +89,7 @@ const SmartGeoJourney = (() => {
             stop: '<span class="jr-key"><span class="jr-stop mini"><i class="bi bi-pause-fill"></i></span>Arrêt (5 min ou plus)</span>',
             unplanned: '<span class="jr-key"><span class="jr-stop mini unplanned"><i class="bi bi-pause-fill"></i></span>Arrêt non prévu</span>'
         };
-        const legend = L.control({ position: 'bottomleft' });
+        const legend = L.control({ position });
         legend.onAdd = () => {
             const div = L.DomUtil.create('div', 'jr-legend');
             div.innerHTML = items.map(k => all[k]).join('');
