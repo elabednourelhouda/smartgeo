@@ -159,25 +159,30 @@ public class DemoDataLoader {
 
         // Ali: whole day consistent with his missions, last point = now → "Partage actif"
         ali.setSharingEnabled(true);
-        Position aliLast = addDay(ali, ALI_DAY);
+        Position aliLast = addDay(ali, ALI_DAY, 96, 58);
 
         // Malak: on site, sharing paused → "En pause"
-        addDay(malak, MALAK_DAY);
+        addDay(malak, MALAK_DAY, 71, 23);
         malak.setSharingEnabled(false);
 
         // Nora: last position 3 hours ago → "Position ancienne"
         nora.setSharingEnabled(true);
-        addDay(nora, NORA_DAY);
+        addDay(nora, NORA_DAY, 34, 12);   // low battery: the dashboard warns the admin
 
         return aliLast;
     }
 
-    private Position addDay(User user, double[][] day) {
+    /** Adds a day of points; the battery goes down from batteryStart to batteryEnd (%). */
+    private Position addDay(User user, double[][] day, int batteryStart, int batteryEnd) {
         Instant now = Instant.now();
         Position last = null;
-        for (double[] p : day) {
+        for (int i = 0; i < day.length; i++) {
+            double[] p = day[i];
             Instant when = now.plus(Duration.ofMinutes((long) p[0]));
+            int battery = day.length == 1 ? batteryEnd
+                    : batteryStart - (batteryStart - batteryEnd) * i / (day.length - 1);
             last = newPosition(user, p[1], p[2], (float) p[3], when);
+            last.setBattery(battery);
         }
         return last;
     }

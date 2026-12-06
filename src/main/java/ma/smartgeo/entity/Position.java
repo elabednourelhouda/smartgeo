@@ -37,6 +37,9 @@ public class Position {
     /** Direction in degrees (0 = north). */
     private Float bearing;
 
+    /** Phone battery level in % (0–100), null if unknown. */
+    private Integer battery;
+
     /** When the phone collected the point (can be in the past if it was offline). */
     @Column(nullable = false)
     private Instant recordedAt;
@@ -64,6 +67,9 @@ public class Position {
 
     public Float getBearing() { return bearing; }
     public void setBearing(Float bearing) { this.bearing = bearing; }
+
+    public Integer getBattery() { return battery; }
+    public void setBattery(Integer battery) { this.battery = battery; }
 
     public Instant getRecordedAt() { return recordedAt; }
     public void setRecordedAt(Instant recordedAt) { this.recordedAt = recordedAt; }

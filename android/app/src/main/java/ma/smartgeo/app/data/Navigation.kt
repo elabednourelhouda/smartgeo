@@ -1,10 +1,11 @@
 package ma.smartgeo.app.data
 
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.HttpURLConnection
-import java.net.URL
+import java.net.URI
 
 // ===== Turn-by-turn route (OSRM with steps), instructions translated to French =====
 
@@ -25,12 +26,12 @@ data class NavRoute(
 
 object Osrm {
 
-    suspend fun navRoute(from: LatLng, to: LatLng): NavRoute = withContext(Dispatchers.IO) {
-        val url = URL(
+    suspend fun navRoute(from: LatLng, to: LatLng, io: CoroutineDispatcher = Dispatchers.IO): NavRoute = withContext(io) {
+        val url = URI.create(
             "https://router.project-osrm.org/route/v1/driving/" +
                     "${from.longitude},${from.latitude};${to.longitude},${to.latitude}" +
                     "?overview=full&geometries=geojson&steps=true"
-        )
+        ).toURL()
         val connection = (url.openConnection() as HttpURLConnection).apply {
             connectTimeout = 8000
             readTimeout = 8000
@@ -64,6 +65,31 @@ object Osrm {
                 }
             }
             NavRoute(points, steps, route.getDouble("distance"), route.getDouble("duration"))
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    /** Road path through a day of GPS points (max 100 points for the public server): path + meters. */
+    suspend fun routeThrough(points: List<LatLng>, io: CoroutineDispatcher = Dispatchers.IO): Pair<List<LatLng>, Double> = withContext(io) {
+        val step = (points.size + 99) / 100
+        val sample = points.filterIndexed { i, _ -> i % step == 0 || i == points.lastIndex }
+        val coordinates = sample.joinToString(";") { "${it.longitude},${it.latitude}" }
+        val url = URI.create("https://router.project-osrm.org/route/v1/driving/$coordinates?overview=full&geometries=geojson").toURL()
+        val connection = (url.openConnection() as HttpURLConnection).apply {
+            connectTimeout = 8000
+            readTimeout = 8000
+            setRequestProperty("User-Agent", "SmartGeo-school-project")
+        }
+        try {
+            val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+            val route = json.getJSONArray("routes").getJSONObject(0)
+            val line = route.getJSONObject("geometry").getJSONArray("coordinates")
+            val path = (0 until line.length()).map { i ->
+                val c = line.getJSONArray(i)
+                LatLng(latitude = c.getDouble(1), longitude = c.getDouble(0))
+            }
+            path to route.getDouble("distance")
         } finally {
             connection.disconnect()
         }

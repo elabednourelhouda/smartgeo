@@ -129,16 +129,41 @@ function buildAgent(user, missions, position, day, unread) {
     const late = list.filter(m => m.late);
     const current = list.find(m => m.status === 'ON_SITE') || list.find(m => m.status === 'ON_THE_WAY') || list.find(m => m.status === 'TODO');
     const waiting = list.some(m => m.status === 'TODO' || m.status === 'ON_THE_WAY');
-
-    const issues = [];
-    if (late.length) issues.push({ text: late.length === 1 ? `En retard : ${late[0].title}` : `${late.length} missions en retard` });
-    day.unplanned.forEach(s => issues.push({ text: `Arrêt non prévu · ${SmartGeoJourney.duration(s.minutes)} (${time(s.from)})` }));
-    if (!position && waiting) issues.push({ text: 'Aucune position aujourd\'hui' });
-    if (position?.sharingStatus === 'STALE' && waiting) issues.push({ text: `Ne transmet plus depuis ${ago(position.recordedAt).replace('il y a ', '')}` });
-    if (position?.sharingStatus === 'PAUSED') issues.push({ text: 'Partage en pause', soft: true });
-    if (unread) issues.push({ text: `${unread} message${unread > 1 ? 's' : ''} non lu${unread > 1 ? 's' : ''}`, soft: true });
-
+    const issues = [
+        ...missionIssues(late, day),
+        ...positionIssues(position, waiting),
+        ...messageIssues(unread)
+    ];
     return { user, list, done, late, current, position, day, issues };
+}
+
+/** Late missions + unplanned stops (need attention). */
+function missionIssues(late, day) {
+    const issues = [];
+    if (late.length === 1) issues.push({ text: `En retard : ${late[0].title}` });
+    if (late.length > 1) issues.push({ text: `${late.length} missions en retard` });
+    day.unplanned.forEach(s => issues.push({ text: `Arrêt non prévu · ${SmartGeoJourney.duration(s.minutes)} (${time(s.from)})` }));
+    return issues;
+}
+
+/** No position / stopped sending / paused / low battery. */
+function positionIssues(position, waiting) {
+    if (!position) return waiting ? [{ text: 'Aucune position aujourd\'hui' }] : [];
+    const issues = [];
+    if (position.sharingStatus === 'STALE' && waiting) {
+        issues.push({ text: `Ne transmet plus depuis ${ago(position.recordedAt).replace('il y a ', '')}` });
+    }
+    if (position.sharingStatus === 'PAUSED') issues.push({ text: 'Partage en pause', soft: true });
+    if (position.battery != null && position.battery < 20) {
+        const where = position.sharingStatus === 'STALE' ? ' à sa dernière position' : '';
+        issues.push({ text: `Batterie faible · ${position.battery} %${where}` });
+    }
+    return issues;
+}
+
+function messageIssues(unread) {
+    if (!unread) return [];
+    return [{ text: `${unread} message${unread > 1 ? 's' : ''} non lu${unread > 1 ? 's' : ''}`, soft: true }];
 }
 
 // ===== 1. The day in 5 numbers =====
