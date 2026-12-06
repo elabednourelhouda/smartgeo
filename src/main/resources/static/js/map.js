@@ -150,5 +150,5 @@ function refresh() {
         .catch(error => console.error('Positions indisponibles :', error));
 }
 
-refresh();
-setInterval(refresh, REFRESH_MS);
+void refresh();
+setInterval(() => { void refresh(); }, REFRESH_MS);
