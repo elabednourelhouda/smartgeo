@@ -22,4 +22,7 @@ public interface LocationRequestRepository extends JpaRepository<LocationRequest
 
     /** Requests still waiting for too long (to mark them EXPIRED). */
     List<LocationRequest> findByStatusInAndRequestedAtBefore(Collection<RequestStatus> statuses, Instant before);
+
+    /** Demo data: is this position linked to a request (then it must not be deleted)? */
+    boolean existsByPositionId(Long positionId);
 }

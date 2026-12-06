@@ -111,6 +111,13 @@ public class MissionService {
                 mission.setAutoCheckIn(auto);
             }
             case DONE -> {
+                String report = body.report() == null ? "" : body.report().trim();
+                if (report.length() > 1000) {
+                    throw new IllegalArgumentException("Le compte rendu ne doit pas dépasser 1000 caractères.");
+                }
+                if (!report.isEmpty()) {
+                    mission.setReport(report);
+                }
                 mission.setCompletedAt(now);
                 mission.setProofLatitude(body.latitude());
                 mission.setProofLongitude(body.longitude());

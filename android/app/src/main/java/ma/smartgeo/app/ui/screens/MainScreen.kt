@@ -39,7 +39,7 @@ private const val BADGE_REFRESH_MS = 10_000L
 
 // The 4 tabs of the bottom bar: French label + icon
 enum class Tab(val label: String, val icon: ImageVector) {
-    HOME("Accueil", Icons.Outlined.Home),
+    HOME("Ma journée", Icons.Outlined.Home),
     POSITION("Position", Icons.Outlined.Place),
     MESSAGES("Messages", Icons.Outlined.ChatBubbleOutline),
     PROFILE("Profil", Icons.Outlined.Person)
@@ -59,6 +59,8 @@ fun MainScreen(userName: String, onLogout: () -> Unit) {
     var currentTab by rememberSaveable { mutableStateOf(Tab.HOME) }
     var subPage by rememberSaveable { mutableStateOf<SubPage?>(null) }
     var unread by remember { mutableIntStateOf(0) }
+    var missionId by rememberSaveable { mutableStateOf<Long?>(null) }      // mission opened full screen
+    var navigationId by rememberSaveable { mutableStateOf<Long?>(null) }   // mission we are navigating to
     val context = LocalContext.current
 
     // Red badge on "Messages": real number of unread messages from the admin, refreshed every 10 s
@@ -79,6 +81,36 @@ fun MainScreen(userName: String, onLogout: () -> Unit) {
     // Phone "back" button: close the secondary page first, then go back to Accueil
     BackHandler(enabled = subPage != null) { subPage = null }
     BackHandler(enabled = subPage == null && currentTab != Tab.HOME) { currentTab = Tab.HOME }
+    BackHandler(enabled = missionId != null && navigationId == null) { missionId = null }
+    BackHandler(enabled = navigationId != null) { navigationId = null }
+
+    // ===== Navigation to a mission: full screen =====
+    val navTo = navigationId
+    if (navTo != null) {
+        NavigationScreen(missionId = navTo, onExit = {
+            navigationId = null
+            missionId = navTo   // back to the mission (to finish it)
+        })
+        return
+    }
+
+    // ===== One mission: full screen =====
+    val openMission = missionId
+    if (openMission != null) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(PageWhite)
+                .systemBarsPadding()
+        ) {
+            MissionScreen(
+                missionId = openMission,
+                onBack = { missionId = null },
+                onNavigate = { id -> navigationId = id }
+            )
+        }
+        return
+    }
 
     // ===== A secondary page is open: show it full screen (no bottom bar) =====
     val openPage = subPage
@@ -149,7 +181,9 @@ fun MainScreen(userName: String, onLogout: () -> Unit) {
                 Tab.HOME -> HomeScreen(
                     userName = userName,
                     onOpenNotifications = { subPage = SubPage.NOTIFICATIONS },
-                    onOpenMessages = { currentTab = Tab.MESSAGES }
+                    onOpenMessages = { currentTab = Tab.MESSAGES },
+                    onOpenMission = { id -> missionId = id },
+                    onNavigate = { id -> navigationId = id }
                 )
                 Tab.POSITION -> PositionScreen(onOpenAddress = { subPage = SubPage.ADDRESS })
                 Tab.MESSAGES -> MessagesScreen()
