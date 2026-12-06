@@ -6,8 +6,10 @@ import ma.smartgeo.entity.AccountStatus;
 import ma.smartgeo.entity.Admin;
 import ma.smartgeo.entity.Call;
 import ma.smartgeo.entity.CallStatus;
+import ma.smartgeo.entity.Message;
 import ma.smartgeo.entity.User;
 import ma.smartgeo.repository.CallRepository;
+import ma.smartgeo.repository.MessageRepository;
 import ma.smartgeo.repository.UserRepository;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -35,12 +37,18 @@ public class CallService {
     private static final int MAX_SDP_LENGTH = 100_000;
     private static final List<CallStatus> OPEN = List.of(CallStatus.RINGING, CallStatus.ACCEPTED);
 
+    /** Start of every call history message (call.js shows them as an event line, not a bubble). */
+    public static final String HISTORY_PREFIX = "📹 ";
+
     private final CallRepository callRepository;
     private final UserRepository userRepository;
+    private final MessageRepository messageRepository;
 
-    public CallService(CallRepository callRepository, UserRepository userRepository) {
+    public CallService(CallRepository callRepository, UserRepository userRepository,
+                       MessageRepository messageRepository) {
         this.callRepository = callRepository;
         this.userRepository = userRepository;
+        this.messageRepository = messageRepository;
     }
 
     /** Web admin: "Appel vidéo". */
@@ -109,9 +117,8 @@ public class CallService {
         checkCalledUser(current, call);
         checkTransition(call, CallStatus.REFUSED);
         Instant now = Instant.now();
-        call.setStatus(CallStatus.REFUSED);
         call.setAnsweredAt(now);
-        call.setEndedAt(now);
+        close(call, CallStatus.REFUSED, now);
         return CallResponse.from(call);
     }
 
@@ -122,8 +129,7 @@ public class CallService {
         Call call = find(id);
         checkParticipant(current, call);
         checkTransition(call, CallStatus.ENDED);
-        call.setStatus(CallStatus.ENDED);
-        call.setEndedAt(Instant.now());
+        close(call, CallStatus.ENDED, Instant.now());
         return CallResponse.from(call);
     }
 
@@ -136,9 +142,45 @@ public class CallService {
                 .forEach(c -> close(c, CallStatus.ENDED, now));
     }
 
-    private static void close(Call call, CallStatus status, Instant now) {
+    /** Final status of a call + its line in the conversation history (like WhatsApp). */
+    private void close(Call call, CallStatus status, Instant now) {
+        // The admin cancelling while it rings is an ENDED call that was never answered
+        boolean cancelled = status == CallStatus.ENDED && call.getStatus() == CallStatus.RINGING;
         call.setStatus(status);
         call.setEndedAt(now);
+
+        Message message = new Message();
+        message.setSender(call.getAdmin());
+        message.setReceiver(call.getUser());
+        message.setContent(HISTORY_PREFIX + historyText(call, cancelled));
+        // Only a missed call stays unread: the agent gets the usual "new message" notification
+        if (status != CallStatus.MISSED) {
+            message.setReadAt(now);
+        }
+        messageRepository.save(message);
+    }
+
+    private static String historyText(Call call, boolean cancelled) {
+        if (cancelled) {
+            return "Appel annulé";
+        }
+        return switch (call.getStatus()) {
+            case REFUSED -> "Appel refusé";
+            case MISSED -> "Appel manqué";
+            default -> "Appel vidéo · " + formatDuration(Duration.between(call.getAnsweredAt(), call.getEndedAt()));
+        };
+    }
+
+    /** "45 s", "2 min 15 s", "1 h 5 min". */
+    static String formatDuration(Duration duration) {
+        long seconds = Math.max(0, duration.toSeconds());
+        if (seconds >= 3600) {
+            return (seconds / 3600) + " h " + (seconds % 3600 / 60) + " min";
+        }
+        if (seconds >= 60) {
+            return (seconds / 60) + " min " + (seconds % 60) + " s";
+        }
+        return seconds + " s";
     }
 
     private Call find(Long id) {

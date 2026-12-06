@@ -334,6 +334,20 @@
         });
     }
 
+    // Messagerie: call history messages ("📹 Appel manqué"...) shown as a centered grey line, not a bubble.
+    // messages.js redraws #chat-body at each refresh: we only add a class to the admin's 📹 messages.
+    const chatBody = document.getElementById('chat-body');
+    if (chatBody) {
+        const markCallEvents = () => {
+            chatBody.querySelectorAll('.bubble-row.mine:not(.call-event)').forEach(row => {
+                const text = row.querySelector('.bubble-text')?.textContent || '';
+                if (text.startsWith('📹') && !row.querySelector('audio, img, .chat-file')) row.classList.add('call-event');
+            });
+        };
+        new MutationObserver(markCallEvents).observe(chatBody, { childList: true });
+        markCallEvents();
+    }
+
     // Map: add "Appel vidéo" under "Demander la position" when a popup opens (map is declared by map.js)
     if (typeof map !== 'undefined' && typeof L !== 'undefined' && map instanceof L.Map) {
         map.on('popupopen', event => {

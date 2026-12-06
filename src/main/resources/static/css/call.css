@@ -84,6 +84,17 @@
 .chat-video { border: none; background: var(--blue-pale, #EAF0FF); color: var(--blue-deep, #2F49B0); }
 .chat-video:hover { background: var(--blue, #5271DE); color: #fff; }
 
+/* Messagerie: call history ("📹 Appel vidéo · 2 min 15 s") as an event line, like WhatsApp */
+.bubble-row.call-event { justify-content: center; }
+.call-event .bubble {
+    display: inline-flex; align-items: baseline; gap: .45rem; max-width: none;
+    padding: .2rem .8rem; border: none; border-radius: 999px;
+    background: #F1F1F3; color: var(--graphite, #484848); font-size: .8rem;
+}
+.call-event .bubble-text { white-space: nowrap; }
+.call-event .bubble-meta { margin: 0; color: var(--graphite, #484848); font-size: .72rem; }
+.call-event .bubble-meta i { display: none; }   /* no ✓✓ on an event */
+
 /* Map popup: under "Demander la position" */
 .popup-video { background: var(--blue-pale, #EAF0FF); color: var(--blue-deep, #2F49B0); border-radius: 8px; }
 .popup-video:hover { background: var(--blue, #5271DE); color: #fff; }
