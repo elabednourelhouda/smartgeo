@@ -19,3 +19,19 @@
     void refreshUnreadBadge();   // runs in the background, no need to wait
     setInterval(refreshUnreadBadge, 15000);
 })();
+
+// "Réduire le menu": narrow sidebar (icons only) to give more room to the pages
+(function () {
+    const toggle = document.getElementById('sidebar-toggle');
+    if (!toggle) return;
+    toggle.addEventListener('click', () => {
+        const collapsed = document.documentElement.classList.toggle('sidebar-collapsed');
+        try {
+            localStorage.setItem('smartgeo.sidebar', collapsed ? 'collapsed' : 'wide');
+        } catch {
+            // storage not available: the choice is only kept on this page
+        }
+        // Maps (Leaflet) must re-measure their new width once the menu has moved
+        setTimeout(() => window.dispatchEvent(new Event('resize')), 250);
+    });
+})();

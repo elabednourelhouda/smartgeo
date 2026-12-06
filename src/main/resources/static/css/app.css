@@ -20,10 +20,29 @@ body { font-family: 'DM Sans', sans-serif; font-weight: 400; color: var(--ink); 
 
 /* ---------- Sidebar ---------- */
 .sidebar {
-    width: 250px; flex-shrink: 0;
+    width: 220px; flex-shrink: 0;
     height: 100vh; position: sticky; top: 0;
     background: #fff; border-right: 1px solid var(--line);
+    transition: width .2s ease;
 }
+.sidebar .nav-link { position: relative; white-space: nowrap; }
+.sidebar-toggle {
+    margin-top: auto; display: flex; align-items: center; gap: .7rem; white-space: nowrap;
+    border: none; background: none; color: var(--graphite); font-weight: 500; font-size: .88rem;
+    padding: .6rem .8rem; border-radius: var(--radius);
+}
+.sidebar-toggle:hover { background: #F5F7FD; color: var(--ink); }
+.sidebar-toggle i { transition: transform .2s; }
+
+/* Narrow menu: icons only (labels shown on hover through the title) */
+.sidebar-collapsed .sidebar { width: 72px; padding-left: .6rem !important; padding-right: .6rem !important; }
+.sidebar-collapsed .sidebar .nav-text,
+.sidebar-collapsed .sidebar .brand-text { display: none; }
+.sidebar-collapsed .sidebar .brand { justify-content: center; margin-left: 0; }
+.sidebar-collapsed .sidebar .nav-link,
+.sidebar-collapsed .sidebar .sidebar-toggle { justify-content: center; padding: .65rem; }
+.sidebar-collapsed .sidebar .sidebar-toggle i { transform: rotate(180deg); }
+.sidebar-collapsed .sidebar .notif { position: absolute; top: 3px; right: 5px; padding: 0 .3rem; font-size: .62rem; }
 .brand {
     display: flex; align-items: center; gap: .5rem; margin: .4rem 0 1.8rem .6rem;
     color: var(--ink); font-size: 1.3rem; font-weight: 700; letter-spacing: -.3px; text-decoration: none;

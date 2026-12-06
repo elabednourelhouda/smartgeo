@@ -3,6 +3,7 @@ package ma.smartgeo.app.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -10,11 +11,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Navigation
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -22,11 +27,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ma.smartgeo.app.data.AppData
@@ -35,6 +43,7 @@ import ma.smartgeo.app.data.LocationRequest
 import ma.smartgeo.app.data.Mission
 import ma.smartgeo.app.data.MissionApi
 import ma.smartgeo.app.data.SharingState
+import ma.smartgeo.app.data.SharingStatus
 import ma.smartgeo.app.data.metersBetween
 import ma.smartgeo.app.ui.theme.*
 import org.json.JSONException
@@ -45,8 +54,11 @@ import java.util.Locale
 
 private const val ADMIN_ID = 1L               // messages from the administrator
 private const val HOME_REFRESH_MS = 15_000L   // the day is refreshed every 15 s
+private val Soft = Color(0xFFF1F2F6)          // neutral background (avatar, done missions)
+private val DoneGrey = Color(0xFFADB5BD)
 
 // ===== "Ma journée": the agent's work of the day =====
+// Color rule: blue = actions / progress, raspberry = ONLY what needs attention, grey = the rest.
 @Composable
 fun HomeScreen(
     userName: String,
@@ -68,6 +80,7 @@ fun HomeScreen(
     var actionError by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var reload by remember { mutableIntStateOf(0) }
+    var showDone by remember { mutableStateOf(false) }
 
     // Load the day, then refresh it regularly (restarted right away after an action)
     LaunchedEffect(reload) {
@@ -114,28 +127,20 @@ fun HomeScreen(
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 16.dp)
+            .padding(horizontal = 20.dp, vertical = 18.dp)
     ) {
-        // ===== Header: date + greeting + bell =====
+        // ===== Header =====
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .size(46.dp)
-                    .background(Blush, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(initials(userName), style = MaterialTheme.typography.titleMedium, color = RaspberryDeep)
+            Box(Modifier.size(44.dp).background(Soft, CircleShape), contentAlignment = Alignment.Center) {
+                Text(initials(userName), style = MaterialTheme.typography.titleSmall, color = Ink)
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(todayLabel(), style = MaterialTheme.typography.labelMedium, color = Raspberry)
+                Text(todayLabel(), style = MaterialTheme.typography.bodySmall, color = Graphite)
                 Text("Bonjour ${userName.substringBefore(' ')}", style = MaterialTheme.typography.headlineSmall, color = Ink)
             }
             Box {
-                IconButton(
-                    onClick = onOpenNotifications,
-                    modifier = Modifier.border(BorderStroke(1.dp, Line), CircleShape)
-                ) {
+                IconButton(onClick = onOpenNotifications, modifier = Modifier.border(BorderStroke(1.dp, Line), CircleShape)) {
                     Icon(Icons.Outlined.Notifications, contentDescription = "Notifications", tint = Ink)
                 }
                 if (unreadNotifications > 0) {
@@ -150,58 +155,71 @@ fun HomeScreen(
                 }
             }
         }
+
+        // Sharing status: a dot + plain text (no pill)
         sharing?.let { s ->
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                SharingPill(s.status)
-                s.lastPosition?.let {
-                    Spacer(Modifier.width(8.dp))
-                    CardLabel("Dernier envoi ${formatTime(it.recordedAt)}")
+                val (color, label) = when (s.status) {
+                    SharingStatus.SHARING -> Cornflower to "Partage actif"
+                    SharingStatus.PAUSED -> Violet to "Partage en pause"
+                    SharingStatus.STALE -> DoneGrey to "Position ancienne"
                 }
+                Box(Modifier.size(8.dp).background(color, CircleShape))
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    label + (s.lastPosition?.let { " · dernier envoi ${formatTime(it.recordedAt)}" } ?: ""),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Graphite
+                )
             }
         }
 
-        Spacer(Modifier.height(16.dp))
-
         val list = missions
         if (list == null) {
-            Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = Cornflower)
             }
             return@Column
         }
         loadError?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = RaspberryDeep)
             Spacer(Modifier.height(8.dp))
+            Text(it, style = MaterialTheme.typography.bodySmall, color = RaspberryDeep)
         }
 
-        // ===== 1. Progress of the day =====
+        // ===== Progress of the day (no box) =====
         val active = list.filter { it.isActive }
         val done = active.count { it.status == "DONE" }
         val late = active.count { it.late }
-        SgCard {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    CardLabel("Missions du jour")
-                    Text("$done / ${active.size}", style = MaterialTheme.typography.headlineSmall, color = BlueDeep)
-                }
-                when {
-                    late > 0 -> StatusPill("$late en retard", Blush, RaspberryDeep)
-                    active.isNotEmpty() && done == active.size -> StatusPill("Journée terminée ✓", BluePale, BlueDeep)
-                }
+        Spacer(Modifier.height(22.dp))
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text("$done", style = MaterialTheme.typography.headlineMedium, color = Ink, fontWeight = FontWeight.Bold)
+            Text(
+                " sur ${active.size} missions",
+                style = MaterialTheme.typography.bodyLarge,
+                color = Graphite,
+                modifier = Modifier.padding(bottom = 4.dp)
+            )
+            Spacer(Modifier.weight(1f))
+            if (late > 0) {
+                Text(
+                    "$late en retard",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = Raspberry,
+                    modifier = Modifier.padding(bottom = 6.dp)
+                )
             }
-            Spacer(Modifier.height(10.dp))
-            ProgressBar(if (active.isEmpty()) 0f else done.toFloat() / active.size)
         }
+        Spacer(Modifier.height(8.dp))
+        ProgressBar(if (active.isEmpty()) 0f else done.toFloat() / active.size)
 
-        // ===== 2. The mission to focus on =====
+        // ===== The mission to focus on =====
         val current = MissionApi.current(list)
         if (current != null) {
-            Spacer(Modifier.height(12.dp))
-            val number = list.indexOf(current) + 1
+            Spacer(Modifier.height(20.dp))
             CurrentMissionCard(
                 mission = current,
-                number = number,
+                number = list.indexOf(current) + 1,
                 here = here(),
                 busy = busy,
                 onOpen = { onOpenMission(current.id) },
@@ -213,65 +231,96 @@ fun HomeScreen(
                 },
                 onArrived = { act { MissionApi.setStatus(current.id, "ON_SITE", here()) } }
             )
+        } else if (active.isNotEmpty()) {
+            Spacer(Modifier.height(20.dp))
+            SgCard(background = BluePale, borderColor = BluePale) {
+                Text("Journée terminée 🎉", style = MaterialTheme.typography.titleMedium, color = BlueDeep)
+                Text("Toutes vos missions sont faites. Bravo !", style = MaterialTheme.typography.bodySmall, color = BlueDeep)
+            }
         }
         actionError?.let {
             Spacer(Modifier.height(8.dp))
             Text(it, style = MaterialTheme.typography.bodySmall, color = RaspberryDeep)
         }
 
-        // ===== 3. All my missions =====
-        Spacer(Modifier.height(20.dp))
-        SectionTitle("Mes missions")
-        Spacer(Modifier.height(8.dp))
+        // ===== Upcoming missions =====
+        val upcoming = list.filter { it.isOpen && it.id != current?.id }
+        val finished = list.filter { !it.isOpen && it.status != "ON_SITE" }   // done + cancelled
         if (list.isEmpty()) {
-            SgCard {
-                Text("Aucune mission aujourd'hui", style = MaterialTheme.typography.titleSmall, color = Ink)
-                CardLabel("Votre administrateur ne vous a pas encore attribué de mission.")
-            }
+            Spacer(Modifier.height(24.dp))
+            Text("Aucune mission aujourd'hui", style = MaterialTheme.typography.titleSmall, color = Ink)
+            Text("Votre administrateur ne vous a pas encore attribué de mission.", style = MaterialTheme.typography.bodySmall, color = Graphite)
         }
-        list.forEachIndexed { i, m ->
-            MissionRow(m, i + 1) { onOpenMission(m.id) }
-            Spacer(Modifier.height(8.dp))
+        if (upcoming.isNotEmpty()) {
+            Spacer(Modifier.height(26.dp))
+            SectionLabel("À venir · ${upcoming.size}")
+            Spacer(Modifier.height(4.dp))
+            upcoming.forEachIndexed { i, m ->
+                if (i > 0) HorizontalDivider(color = Line)
+                MissionLine(m, list.indexOf(m) + 1) { onOpenMission(m.id) }
+            }
         }
 
-        // ===== 4. Messages + last request (small) =====
-        Spacer(Modifier.height(12.dp))
-        SgCard(
-            background = if (unreadMessages > 0) BlushBg else PageWhite,
-            borderColor = if (unreadMessages > 0) Blush else Line,
-            onClick = onOpenMessages
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        // ===== Finished missions (folded) =====
+        if (finished.isNotEmpty()) {
+            Spacer(Modifier.height(18.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { showDone = !showDone }
+                    .padding(vertical = 6.dp)
+            ) {
+                SectionLabel("Terminées · ${finished.size}")
+                Spacer(Modifier.weight(1f))
                 Icon(
-                    Icons.Outlined.ChatBubbleOutline, contentDescription = null,
-                    tint = if (unreadMessages > 0) RaspberryDeep else BlueDeep
+                    if (showDone) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown,
+                    contentDescription = if (showDone) "Masquer" else "Afficher",
+                    tint = Graphite
                 )
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    text = when (unreadMessages) {
-                        0 -> "Messagerie"
-                        1 -> "1 message non lu"
-                        else -> "$unreadMessages messages non lus"
-                    },
-                    style = MaterialTheme.typography.titleSmall,
-                    color = if (unreadMessages > 0) RaspberryDeep else Ink,
-                    modifier = Modifier.weight(1f)
-                )
-                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = Graphite)
             }
+            if (showDone) {
+                finished.forEachIndexed { i, m ->
+                    if (i > 0) HorizontalDivider(color = Line)
+                    MissionLine(m, list.indexOf(m) + 1) { onOpenMission(m.id) }
+                }
+            }
+        }
+
+        // ===== Messages + last request (one quiet line each) =====
+        Spacer(Modifier.height(22.dp))
+        HorizontalDivider(color = Line)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onOpenMessages)
+                .padding(vertical = 14.dp)
+        ) {
+            Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null, tint = Graphite, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(12.dp))
+            Text("Messagerie", style = MaterialTheme.typography.bodyLarge, color = Ink, modifier = Modifier.weight(1f))
+            if (unreadMessages > 0) {
+                Box(
+                    Modifier
+                        .background(Raspberry, RoundedCornerShape(50))
+                        .padding(horizontal = 8.dp, vertical = 1.dp)
+                ) {
+                    Text("$unreadMessages", color = Color.White, style = MaterialTheme.typography.labelMedium)
+                }
+                Spacer(Modifier.width(6.dp))
+            }
+            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = DoneGrey)
         }
         lastRequest?.let { r ->
-            Spacer(Modifier.height(8.dp))
-            SgCard {
-                CardLabel("Dernière demande de position")
-                Text(
-                    "${formatTime(r.requestedAt)} · ${requestStatusLabel(r.status)}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Ink
-                )
-            }
+            HorizontalDivider(color = Line)
+            Text(
+                "Dernière demande de position : ${formatTime(r.requestedAt)} · ${requestStatusLabel(r.status).lowercase()}",
+                style = MaterialTheme.typography.bodySmall,
+                color = Graphite,
+                modifier = Modifier.padding(vertical = 12.dp)
+            )
         }
-        Spacer(Modifier.height(8.dp))
     }
 }
 
@@ -290,31 +339,32 @@ private fun CurrentMissionCard(
         "ON_THE_WAY" -> "MISSION EN COURS"
         else -> "PROCHAINE MISSION"
     }
-    SgCard(accent = Raspberry, background = BlushBg, borderColor = Blush, onClick = onOpen) {
-        CardLabel(label, color = RaspberryDeep)
-        Spacer(Modifier.height(8.dp))
+    // Raspberry edge only when late; blue otherwise
+    SgCard(accent = if (mission.late) Raspberry else Cornflower, onClick = onOpen) {
+        Text(label, style = MaterialTheme.typography.labelSmall, color = Graphite, letterSpacing = 0.8.sp)
+        Spacer(Modifier.height(10.dp))
         Row {
-            MissionNumber(number, mission, 40.dp)
+            NumberDot(number, mission, 38.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(mission.title, style = MaterialTheme.typography.titleMedium, color = Ink)
                 val info = listOfNotNull(mission.plannedTime, mission.address.ifBlank { null }).joinToString(" · ")
-                if (info.isNotBlank()) CardLabel(info)
+                if (info.isNotBlank()) {
+                    Text(info, style = MaterialTheme.typography.bodySmall, color = Graphite, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
                 Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    MissionStatusPill(mission)
-                    if (mission.late) {
-                        Spacer(Modifier.width(6.dp))
-                        LatePill()
-                    }
+                    Text(missionStatusLabel(mission.status), style = MaterialTheme.typography.labelLarge, color = BlueDeep)
                     if (here != null && mission.isOpen) {
-                        Spacer(Modifier.width(8.dp))
-                        CardLabel("à ${distanceLabel(metersBetween(here, mission.location))}")
+                        Text(" · à ${distanceLabel(metersBetween(here, mission.location))}", style = MaterialTheme.typography.labelLarge, color = Graphite)
+                    }
+                    if (mission.late) {
+                        Text(" · En retard", style = MaterialTheme.typography.labelLarge, color = Raspberry)
                     }
                 }
             }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(14.dp))
         when (mission.status) {
             "ON_SITE" -> SgPrimaryButton("Terminer la mission", Icons.Outlined.CheckCircle, onOpen, enabled = !busy)
             "ON_THE_WAY" -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -329,34 +379,72 @@ private fun CurrentMissionCard(
     }
 }
 
+/** One mission in a list: number, title, time · place, and a quiet status on the right. */
 @Composable
-private fun MissionRow(mission: Mission, number: Int, onClick: () -> Unit) {
-    val cancelled = mission.status == "CANCELLED"
-    SgCard(onClick = onClick) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            MissionNumber(number, mission)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    mission.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = if (cancelled) Graphite else Ink,
-                    textDecoration = if (cancelled) TextDecoration.LineThrough else null,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    listOfNotNull(mission.plannedTime, mission.address.ifBlank { null }).joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Graphite,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Spacer(Modifier.width(8.dp))
-            if (mission.late) LatePill() else MissionStatusPill(mission)
+private fun MissionLine(mission: Mission, number: Int, onClick: () -> Unit) {
+    val finished = !mission.isOpen && mission.status != "ON_SITE"
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp)
+    ) {
+        NumberDot(number, mission, 30.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                mission.title,
+                style = MaterialTheme.typography.titleSmall,
+                color = if (finished) Graphite else Ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                listOfNotNull(mission.plannedTime, mission.address.ifBlank { null }).joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall,
+                color = Graphite,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        when {
+            mission.late -> Text("En retard", style = MaterialTheme.typography.labelMedium, color = Raspberry)
+            mission.status == "CANCELLED" -> Text("Annulée", style = MaterialTheme.typography.labelMedium, color = DoneGrey)
+            finished -> mission.completedAt?.let { Text(formatTime(it), style = MaterialTheme.typography.labelMedium, color = DoneGrey) }
+            else -> Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = DoneGrey)
         }
     }
+}
+
+/** Number in a circle: grey ✓ when done, blue when in progress, outlined when to do, raspberry ring when late. */
+@Composable
+private fun NumberDot(number: Int, mission: Mission, size: Dp) {
+    val inProgress = mission.status == "ON_THE_WAY" || mission.status == "ON_SITE"
+    val ring = if (mission.late) Modifier.border(2.dp, Raspberry, CircleShape) else Modifier
+    val fill = when {
+        mission.status == "DONE" || mission.status == "CANCELLED" -> Modifier.background(Soft, CircleShape)
+        inProgress -> Modifier.background(Cornflower, CircleShape)
+        else -> Modifier.border(1.5.dp, Silver, CircleShape)
+    }
+    Box(Modifier.size(size).then(fill).then(ring), contentAlignment = Alignment.Center) {
+        if (mission.status == "DONE") {
+            Icon(Icons.Filled.Check, contentDescription = null, tint = Graphite, modifier = Modifier.size(size * 0.5f))
+        } else {
+            Text(
+                "$number",
+                color = if (inProgress) Color.White else Ink,
+                fontWeight = FontWeight.Bold,
+                fontSize = (size.value * 0.4f).sp
+            )
+        }
+    }
+}
+
+@Composable
+private fun SectionLabel(text: String) {
+    Text(text.uppercase(), style = MaterialTheme.typography.labelSmall, color = Graphite, letterSpacing = 0.8.sp)
 }
 
 @Composable
@@ -365,7 +453,7 @@ private fun ProgressBar(fraction: Float) {
         Modifier
             .fillMaxWidth()
             .height(6.dp)
-            .background(BluePale, RoundedCornerShape(3.dp))
+            .background(Soft, RoundedCornerShape(3.dp))
     ) {
         Box(
             Modifier
@@ -373,20 +461,6 @@ private fun ProgressBar(fraction: Float) {
                 .fillMaxHeight()
                 .background(Cornflower, RoundedCornerShape(3.dp))
         )
-    }
-}
-
-/** Section title with a small raspberry mark (like the logo's pin). */
-@Composable
-private fun SectionTitle(text: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier
-                .size(width = 4.dp, height = 18.dp)
-                .background(Raspberry, RoundedCornerShape(2.dp))
-        )
-        Spacer(Modifier.width(8.dp))
-        Text(text, style = MaterialTheme.typography.titleMedium, color = Ink)
     }
 }
 

@@ -14,13 +14,14 @@
     <link th:href="@{/css/app.css}" rel="stylesheet">
     <meta name="_csrf" th:content="${_csrf.token}">
     <meta name="_csrf_header" th:content="${_csrf.headerName}">
+    <script src="/js/sidebar-state.js"></script>
     <script src="/js/sidebar.js" defer></script>
 </head>
 
 <body>
 
 <!-- ===== Shared sidebar ===== -->
-<nav th:fragment="sidebar(active)" class="sidebar p-3">
+<nav th:fragment="sidebar(active)" class="sidebar p-3 d-flex flex-column">
     <a href="/dashboard" class="brand">
         <svg class="logo-mark" viewBox="14 14 80 80" aria-hidden="true">
             <defs><clipPath id="sg-logo-side"><rect x="14" y="14" width="80" height="80" rx="18"/></clipPath></defs>
@@ -37,17 +38,20 @@
                 <circle cx="66" cy="37" r="5.5" fill="#fff"/>
             </g>
         </svg>
-        SmartGeo
+        <span class="brand-text">SmartGeo</span>
     </a>
     <ul class="nav flex-column gap-1">
-        <li><a href="/dashboard" class="nav-link" th:classappend="${active == 'dashboard'} ? 'active'"><i class="bi bi-grid"></i>Tableau de bord</a></li>
-        <li><a href="/map"       class="nav-link" th:classappend="${active == 'map'} ? 'active'"><i class="bi bi-map"></i>Carte</a></li>
-        <li><a href="/missions"  class="nav-link" th:classappend="${active == 'missions'} ? 'active'"><i class="bi bi-clipboard-check"></i>Missions</a></li>
-        <li><a href="/trips"     class="nav-link" th:classappend="${active == 'trips'} ? 'active'"><i class="bi bi-signpost-split"></i>Trajets</a></li>
-        <li><a href="/requests"  class="nav-link" th:classappend="${active == 'requests'} ? 'active'"><i class="bi bi-crosshair"></i>Demandes</a></li>
-        <li><a href="/messages"  class="nav-link" th:classappend="${active == 'messages'} ? 'active'"><i class="bi bi-chat-dots"></i>Messagerie<span class="notif d-none" id="sidebar-unread"></span></a></li>
-        <li><a href="/users"     class="nav-link" th:classappend="${active == 'users'} ? 'active'"><i class="bi bi-people"></i>Utilisateurs</a></li>
+        <li><a href="/dashboard" class="nav-link" title="Tableau de bord" th:classappend="${active == 'dashboard'} ? 'active'"><i class="bi bi-grid"></i><span class="nav-text">Tableau de bord</span></a></li>
+        <li><a href="/map"       class="nav-link" title="Carte" th:classappend="${active == 'map'} ? 'active'"><i class="bi bi-map"></i><span class="nav-text">Carte</span></a></li>
+        <li><a href="/missions"  class="nav-link" title="Missions" th:classappend="${active == 'missions'} ? 'active'"><i class="bi bi-clipboard-check"></i><span class="nav-text">Missions</span></a></li>
+        <li><a href="/trips"     class="nav-link" title="Trajets" th:classappend="${active == 'trips'} ? 'active'"><i class="bi bi-signpost-split"></i><span class="nav-text">Trajets</span></a></li>
+        <li><a href="/requests"  class="nav-link" title="Demandes" th:classappend="${active == 'requests'} ? 'active'"><i class="bi bi-crosshair"></i><span class="nav-text">Demandes</span></a></li>
+        <li><a href="/messages"  class="nav-link" title="Messagerie" th:classappend="${active == 'messages'} ? 'active'"><i class="bi bi-chat-dots"></i><span class="nav-text">Messagerie</span><span class="notif d-none" id="sidebar-unread"></span></a></li>
+        <li><a href="/users"     class="nav-link" title="Utilisateurs" th:classappend="${active == 'users'} ? 'active'"><i class="bi bi-people"></i><span class="nav-text">Utilisateurs</span></a></li>
     </ul>
+    <button type="button" class="sidebar-toggle" id="sidebar-toggle" title="Réduire / agrandir le menu">
+        <i class="bi bi-chevron-double-left"></i><span class="nav-text">Réduire le menu</span>
+    </button>
 </nav>
 
 <!-- ===== Shared top bar ===== -->
