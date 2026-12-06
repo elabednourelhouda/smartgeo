@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Settings
@@ -63,6 +64,7 @@ fun ProfileScreen(onOpen: (SubPage) -> Unit, onLogout: () -> Unit) {
         HorizontalDivider(color = Line)
 
         // ===== Menu =====
+        MenuRow(Icons.Outlined.History, "Mon historique", "Mes trajets et mes arrêts de la journée") { onOpen(SubPage.HISTORY) }
         MenuRow(Icons.Outlined.CalendarMonth, "Programmation", "Heures, jours et fréquence du suivi") { onOpen(SubPage.SCHEDULE) }
         MenuRow(Icons.Outlined.Notifications, "Notifications", "Demandes de position et messages") { onOpen(SubPage.NOTIFICATIONS) }
         MenuRow(Icons.Outlined.Settings, "Paramètres", "Réponses automatiques, alertes") { onOpen(SubPage.SETTINGS) }

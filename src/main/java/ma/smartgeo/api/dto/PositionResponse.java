@@ -15,7 +15,8 @@ public record PositionResponse(
         Float speed,
         Float bearing,
         Instant recordedAt,
-        String sharingStatus) {
+        String sharingStatus,
+        Integer battery) {
 
     public static PositionResponse from(Position p, String sharingStatus) {
         return new PositionResponse(
@@ -28,6 +29,7 @@ public record PositionResponse(
                 p.getSpeed(),
                 p.getBearing(),
                 p.getRecordedAt(),
-                sharingStatus);
+                sharingStatus,
+                p.getBattery());
     }
 }

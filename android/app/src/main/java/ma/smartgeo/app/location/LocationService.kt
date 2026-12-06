@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.location.Location
+import android.os.BatteryManager
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Build
@@ -213,6 +214,13 @@ class LocationService : Service() {
         .put("speed", location.speed.toDouble())
         .put("bearing", location.bearing.toDouble())
         .put("recordedAt", Instant.ofEpochMilli(location.time).toString())   // the REAL time it was taken
+        .apply { batteryLevel()?.let { put("battery", it) } }                  // phone battery in %
+
+    /** Battery level in % (0–100), or null if Android doesn't know it. */
+    private fun batteryLevel(): Int? {
+        val level = getSystemService(BatteryManager::class.java)?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+        return level?.takeIf { it in 0..100 }
+    }
 
     // POST /api/positions — offline: keep it for later
     private fun send(body: JSONObject) {

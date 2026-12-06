@@ -69,6 +69,31 @@ object Osrm {
         }
     }
 
+    /** Road path through a day of GPS points (max 100 points for the public server): path + meters. */
+    suspend fun routeThrough(points: List<LatLng>): Pair<List<LatLng>, Double> = withContext(Dispatchers.IO) {
+        val step = (points.size + 99) / 100
+        val sample = points.filterIndexed { i, _ -> i % step == 0 || i == points.lastIndex }
+        val coordinates = sample.joinToString(";") { "${it.longitude},${it.latitude}" }
+        val url = URL("https://router.project-osrm.org/route/v1/driving/$coordinates?overview=full&geometries=geojson")
+        val connection = (url.openConnection() as HttpURLConnection).apply {
+            connectTimeout = 8000
+            readTimeout = 8000
+            setRequestProperty("User-Agent", "SmartGeo-school-project")
+        }
+        try {
+            val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+            val route = json.getJSONArray("routes").getJSONObject(0)
+            val line = route.getJSONObject("geometry").getJSONArray("coordinates")
+            val path = (0 until line.length()).map { i ->
+                val c = line.getJSONArray(i)
+                LatLng(latitude = c.getDouble(1), longitude = c.getDouble(0))
+            }
+            path to route.getDouble("distance")
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     /** OSRM maneuver → French sentence. */
     fun frenchInstruction(type: String, modifier: String?, name: String, exit: Int?): String {
         val onto = if (name.isBlank()) "" else " sur $name"

@@ -51,7 +51,8 @@ enum class SubPage(val title: String) {
     SCHEDULE("Programmation"),
     SETTINGS("Paramètres"),
     PASSWORD("Modifier le mot de passe"),
-    ADDRESS("Aller à une adresse")
+    ADDRESS("Aller à une adresse"),
+    HISTORY("Mon historique")
 }
 
 @Composable
@@ -127,6 +128,7 @@ fun MainScreen(userName: String, onLogout: () -> Unit) {
                 SubPage.SETTINGS -> SettingsScreen(onBack = { subPage = null })
                 SubPage.PASSWORD -> PasswordScreen(onBack = { subPage = null })
                 SubPage.ADDRESS -> AddressScreen(onBack = { subPage = null })
+                SubPage.HISTORY -> HistoryScreen(onBack = { subPage = null })
             }
         }
         return

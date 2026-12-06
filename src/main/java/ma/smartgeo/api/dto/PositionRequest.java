@@ -12,5 +12,6 @@ public record PositionRequest(
         Float accuracy,
         Float speed,
         Float bearing,
-        Instant recordedAt) {
+        Instant recordedAt,
+        Integer battery) {
 }

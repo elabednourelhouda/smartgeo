@@ -267,6 +267,14 @@ function nextLegText() {
     return leg.seconds == null ? km(leg.meters) : `${km(leg.meters)} · ${Math.max(1, Math.round(leg.seconds / 60))} min`;
 }
 
+/** Battery of the phone: grey, or raspberry under 20 %. */
+function batteryBadge(battery) {
+    if (battery == null) return '';
+    const low = battery < 20;
+    return ` <span class="ms-muted" style="${low ? 'color:#C42B6B;font-weight:700' : ''}">`
+        + `· <i class="bi ${low ? 'bi-battery' : 'bi-battery-half'}"></i> ${battery} %</span>`;
+}
+
 function missionPopup(m) {
     return `<strong>${escapeHtml(m.title)}</strong><br>
         ${escapeHtml(m.userName)} · ${escapeHtml(m.plannedTime || 'sans heure')}<br>
@@ -439,7 +447,7 @@ function agentHtml() {
     const nextText = me && next && leg.key === legKey([me.latitude, me.longitude], next) ? nextLegText() : '—';
 
     const positionLine = me
-        ? `<span class="status ${status.css}">${status.label}</span> <span class="ms-muted">· vu ${ago(me.recordedAt)}</span>`
+        ? `<span class="status ${status.css}">${status.label}</span> <span class="ms-muted">· vu ${ago(me.recordedAt)}</span>${batteryBadge(me.battery)}`
         : '<span class="ms-muted">Aucune position reçue</span>';
 
     return `

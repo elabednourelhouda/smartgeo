@@ -136,6 +136,11 @@ function buildAgent(user, missions, position, day, unread) {
     if (!position && waiting) issues.push({ text: 'Aucune position aujourd\'hui' });
     if (position?.sharingStatus === 'STALE' && waiting) issues.push({ text: `Ne transmet plus depuis ${ago(position.recordedAt).replace('il y a ', '')}` });
     if (position?.sharingStatus === 'PAUSED') issues.push({ text: 'Partage en pause', soft: true });
+    if (position?.battery != null && position.battery < 20 && position.sharingStatus !== 'STALE') {
+        issues.push({ text: `Batterie faible · ${position.battery} %` });
+    } else if (position?.battery != null && position.battery < 20) {
+        issues.push({ text: `Batterie faible (${position.battery} %) à sa dernière position` });
+    }
     if (unread) issues.push({ text: `${unread} message${unread > 1 ? 's' : ''} non lu${unread > 1 ? 's' : ''}`, soft: true });
 
     return { user, list, done, late, current, position, day, issues };

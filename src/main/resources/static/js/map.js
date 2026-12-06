@@ -34,6 +34,14 @@ function jsonHeaders() {
     return headers;
 }
 
+/** " · Batterie 23 %" (in raspberry under 20 %), or nothing if unknown. */
+function batteryText(battery) {
+    if (battery == null) return '';
+    const low = battery < 20;
+    return ` · <span style="color:${low ? '#C42B6B' : 'inherit'};font-weight:${low ? 700 : 400}">`
+        + `<i class="bi ${low ? 'bi-battery' : 'bi-battery-half'}"></i> ${battery} %</span>`;
+}
+
 function popupHtml(p, status) {
     const date = new Date(p.recordedAt).toLocaleString('fr-FR');
     const accuracy = p.accuracy == null ? '—' : `${Math.round(p.accuracy)} m`;
@@ -41,7 +49,7 @@ function popupHtml(p, status) {
         <strong>${escapeHtml(p.userName)}</strong> · ID ${p.userId}<br>
         <span class="status ${status.css}">${status.label}</span><br>
         Dernière transmission : ${date}<br>
-        Précision : ${accuracy}<br>
+        Précision : ${accuracy}${batteryText(p.battery)}<br>
         <button type="button" class="btn btn-sm w-100 mt-2 popup-request" data-user="${p.userId}"
                 style="background:#2F49B0;color:#fff;border-radius:8px;">
             <i class="bi bi-crosshair me-1"></i>Demander la position

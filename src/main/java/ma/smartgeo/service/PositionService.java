@@ -77,6 +77,7 @@ public class PositionService {
         position.setSpeed(request.speed());
         position.setBearing(request.bearing());
         position.setRecordedAt(request.recordedAt());
+        position.setBattery(request.battery());
         return new Saved(toResponse(positionRepository.save(position)), true);
     }
 
@@ -162,6 +163,9 @@ public class PositionService {
     }
 
     private static void validate(PositionRequest r) {
+        if (r.battery() != null && (r.battery() < 0 || r.battery() > 100)) {
+            throw new IllegalArgumentException("Niveau de batterie invalide (0 à 100 %).");
+        }
         if (r == null || r.latitude() == null || r.longitude() == null || r.recordedAt() == null) {
             throw new IllegalArgumentException("latitude, longitude et recordedAt sont obligatoires.");
         }
