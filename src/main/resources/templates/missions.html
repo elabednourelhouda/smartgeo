@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Missions')}"></head>
+<body class="d-flex">
+<link th:href="@{/css/missions.css}" rel="stylesheet">
+<nav th:replace="~{fragments :: sidebar('missions')}"></nav>
+<div class="flex-grow-1 bg-light">
+    <header th:replace="~{fragments :: topbar('Missions')}"></header>
+
+    <main class="ms-layout">
+
+        <!-- ===== Left: day + agents ===== -->
+        <aside class="ms-agents">
+            <label for="ms-date" class="sg-label-field">Jour</label>
+            <input type="date" id="ms-date" class="sg-field">
+
+            <button type="button" class="ms-agent-item ms-overview" data-user="">
+                <span class="ms-avatar ms-avatar-all"><i class="bi bi-grid"></i></span>
+                <span class="ms-agent-main">
+                    <span class="ms-agent-name">Vue d'ensemble</span>
+                    <span class="ms-agent-sub" id="ms-overview-sub">Chargement…</span>
+                </span>
+            </button>
+
+            <div class="ms-agents-title">Agents</div>
+            <div id="ms-agent-list"></div>
+        </aside>
+
+        <!-- ===== Center: map ===== -->
+        <section class="ms-map-wrap">
+            <div id="ms-map"></div>
+            <label class="ms-map-tool ms-toggle" id="ms-others-tool">
+                <input type="checkbox" id="ms-others" checked> Autres agents
+            </label>
+            <div id="ms-pick-hint" class="ms-pick-hint d-none">
+                <i class="bi bi-hand-index me-1"></i>Cliquez sur la carte pour placer la mission
+            </div>
+            <div class="ms-legend">
+                <span><i style="background:#7048E8"></i>À faire</span>
+                <span><i style="background:#8FA4EE"></i>En route</span>
+                <span><i style="background:#5271DE"></i>Sur place</span>
+                <span><i style="background:#2F49B0"></i>Terminée</span>
+                <span><i class="ring"></i>En retard</span>
+            </div>
+        </section>
+
+        <!-- ===== Right: details (overview or one agent) ===== -->
+        <aside class="ms-detail" id="ms-detail">
+            <div class="ms-muted">Chargement…</div>
+        </aside>
+    </main>
+</div>
+
+<!-- ===== Side panel: new / edit mission (no backdrop: the map stays clickable) ===== -->
+<div id="ms-panel" class="user-panel ms-panel d-none">
+    <form id="ms-form" novalidate>
+        <div class="panel-header">
+            <h2 class="section-title" id="ms-panel-title">Nouvelle mission</h2>
+            <button type="button" class="panel-close" id="ms-panel-close" aria-label="Fermer"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <div class="panel-body">
+            <label for="ms-user" class="sg-label-field">Agent</label>
+            <select id="ms-user" class="sg-field">
+                <option value="">Choisir un agent…</option>
+            </select>
+
+            <label for="ms-title" class="sg-label-field">Titre</label>
+            <input id="ms-title" class="sg-field" maxlength="120" placeholder="Ex. Contrôle de chantier">
+
+            <label for="ms-desc" class="sg-label-field">Description</label>
+            <textarea id="ms-desc" class="sg-field" rows="2" maxlength="1000" placeholder="Ce que l'agent doit faire sur place"></textarea>
+
+            <label for="ms-address" class="sg-label-field">Lieu</label>
+            <div class="d-flex gap-2">
+                <input id="ms-address" class="sg-field" placeholder="Adresse (ex. Twin Center, Casablanca)">
+                <button type="button" id="ms-search" class="btn-sg-secondary ms-search-btn" title="Rechercher l'adresse">
+                    <i class="bi bi-search"></i>
+                </button>
+            </div>
+            <p id="ms-coords" class="field-hint">📍 Recherchez l'adresse ou cliquez sur la carte.</p>
+
+            <div class="d-flex gap-3">
+                <div class="flex-grow-1">
+                    <label for="ms-time" class="sg-label-field">Heure prévue</label>
+                    <input type="time" id="ms-time" class="sg-field">
+                </div>
+                <div class="flex-grow-1">
+                    <label for="ms-radius" class="sg-label-field">Zone de pointage</label>
+                    <select id="ms-radius" class="sg-field">
+                        <option value="50">50 m</option>
+                        <option value="100" selected>100 m</option>
+                        <option value="200">200 m</option>
+                        <option value="500">500 m</option>
+                    </select>
+                </div>
+            </div>
+            <p class="field-hint">L'agent est pointé « Sur place » automatiquement quand son GPS entre dans cette zone.</p>
+
+            <div id="ms-feedback" class="trip-message d-none"></div>
+        </div>
+        <div class="panel-footer">
+            <button type="button" class="btn-sg-secondary" id="ms-panel-cancel">Annuler</button>
+            <button type="submit" class="btn-sg-primary" id="ms-submit">Créer la mission</button>
+        </div>
+    </form>
+</div>
+
+<div id="ms-toast" class="ms-toast d-none"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script th:src="@{/js/missions.js}"></script>
+</body>
+</html>

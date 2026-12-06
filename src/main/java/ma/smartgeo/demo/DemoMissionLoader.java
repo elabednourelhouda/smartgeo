@@ -34,6 +34,7 @@ public class DemoMissionLoader {
             "Relevé des compteurs d'eau",
             "Inspection de l'éclairage public",
             "Remise de documents à la préfecture",
+            "Dépôt du courrier à la gare Casa-Port",
             "Contrôle de chantier",
             "Réunion avec le chef de quartier",
             "Audit du marché municipal",
@@ -77,8 +78,8 @@ public class DemoMissionLoader {
                 "Place Mohammed V", 33.5928, -7.6191, -90);
         done(m2, -100, -85, false, -60, "2 lampadaires en panne signalés.");
 
-        Mission m3 = mission(ali, "Remise de documents à la préfecture", "Déposer le dossier signé.",
-                "Préfecture Casa-Anfa, Bd Rachidi", 33.5948, -7.6253, -30);
+        Mission m3 = mission(ali, "Dépôt du courrier à la gare Casa-Port", "Déposer le courrier recommandé au guichet.",
+                "Gare Casa-Port, Bd Mohammed El Hansali", 33.5998, -7.6127, -30);
         m3.setStatus(MissionStatus.ON_THE_WAY);
         m3.setStartedAt(ago(10));
 

@@ -28,6 +28,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import ma.smartgeo.app.data.ApiClient
 import ma.smartgeo.app.data.AppData
+import ma.smartgeo.app.data.LatLng
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -129,6 +130,7 @@ class LocationService : Service() {
                 }
                 applySchedule()
                 flushPending()
+                MissionWatcher.refresh()   // today's missions, for the automatic check-in
                 delay(SCHEDULE_REFRESH_MS)
             }
         }
@@ -199,6 +201,9 @@ class LocationService : Service() {
         val json = toJson(location)
         lastPosition = json
         send(json)
+        // Automatic check-in: inside the zone of a mission → "Sur place"
+        val here = LatLng(location.latitude, location.longitude)
+        scope.launch { MissionWatcher.onLocation(this@LocationService, here) }
     }
 
     private fun toJson(location: Location): JSONObject = JSONObject()

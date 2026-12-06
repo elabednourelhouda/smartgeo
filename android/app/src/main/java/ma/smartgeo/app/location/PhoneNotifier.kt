@@ -24,6 +24,7 @@ object PhoneNotifier {
     private const val ADMIN_ID = 1L
     private const val MESSAGE_NOTIFICATION_ID = 1001
     private const val REQUEST_NOTIFICATION_ID = 1002
+    private const val CHECK_IN_NOTIFICATION_ID = 1003
 
     /** Notifies the newest unread message from the admin that was not notified yet. */
     fun onMessages(context: Context, messages: List<Message>) {
@@ -46,6 +47,11 @@ object PhoneNotifier {
             else -> "L'administrateur demande votre position."
         }
         show(context, REQUEST_NOTIFICATION_ID, "Demande de position", text)
+    }
+
+    /** The GPS checked the agent in at a mission (automatic check-in). */
+    fun onCheckIn(context: Context, missionTitle: String) {
+        show(context, CHECK_IN_NOTIFICATION_ID, "📍 Vous êtes sur place", "Pointage automatique : $missionTitle")
     }
 
     private fun show(context: Context, id: Int, title: String, text: String) {

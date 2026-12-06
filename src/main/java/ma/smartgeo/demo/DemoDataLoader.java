@@ -25,12 +25,16 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneId;
+import java.util.List;
 
 /**
  * Demo data, after AdminInitializer (Malak) has created the admin account (id 1).
  * - First start (no users yet): accounts, schedules, messages, requests.
- * - EVERY start: fresh positions, so the map shows the 3 statuses
+ * - EVERY start: fresh positions for today (old demo points of today are removed first),
+ *   consistent with the demo missions, so the map shows the 3 statuses
  *   (Ali = Partage actif, Malak = En pause, Nora = Position ancienne).
  *   Tip for the demo: restart the server just before presenting (positions get "old" after 15 min).
  */
@@ -42,10 +46,50 @@ public class DemoDataLoader {
     /** Demo-only password for the test accounts (stored hashed with BCrypt). */
     private static final String DEMO_PASSWORD = "demo1234";
 
-    /** Ali's little trip in Casablanca (8 points, one every 5 minutes, the last one = now). */
-    private static final double[][] ALI_ROUTE = {
-            {33.5873, -7.6326}, {33.5895, -7.6290}, {33.5920, -7.6255}, {33.5942, -7.6221},
-            {33.5960, -7.6185}, {33.5978, -7.6150}, {33.5995, -7.6112}, {33.6010, -7.6075}
+    /** Demo positions are recognizable by these exact values (a real phone never sends both). */
+    private static final float DEMO_ACCURACY = 8f;
+    private static final float DEMO_BEARING = 45f;
+    private static final float MOVING = 8.5f;   // m/s ≈ 30 km/h in town
+
+    /**
+     * Ali's day, consistent with his demo missions (DemoMissionLoader):
+     * office → Twin Center (mission 1) → Place Mohammed V (mission 2) → on his way to Casa-Port (mission 3).
+     * {minutes from now, latitude, longitude, speed}
+     */
+    private static final double[][] ALI_DAY = {
+            {-205, 33.5862, -7.6195, 0},        // office (start of the day)
+            {-195, 33.5868, -7.6262, MOVING},
+            {-186, 33.5884, -7.6309, MOVING},
+            {-178, 33.5893, -7.6326, 0},        // Twin Center: arrived (auto check-in)
+            {-165, 33.5894, -7.6328, 0},
+            {-150, 33.5892, -7.6325, 0},        // mission 1 done
+            {-125, 33.5893, -7.6327, 0},
+            {-100, 33.5895, -7.6322, 0},        // leaves for mission 2
+            {-94, 33.5904, -7.6262, MOVING},
+            {-89, 33.5917, -7.6218, MOVING},
+            {-85, 33.5928, -7.6191, 0},         // Place Mohammed V: arrived
+            {-72, 33.5927, -7.6193, 0},
+            {-60, 33.5929, -7.6190, 0},         // mission 2 done
+            {-40, 33.5928, -7.6192, 0},
+            {-20, 33.5927, -7.6190, 0},
+            {-10, 33.5935, -7.6178, MOVING},    // leaves for mission 3 (late)
+            {-5, 33.5951, -7.6160, MOVING},
+            {0, 33.5966, -7.6146, MOVING}       // now
+    };
+
+    /** Malak: arrived at the Marché Central 15 min ago, then paused her sharing. */
+    private static final double[][] MALAK_DAY = {
+            {-35, 33.5898, -7.6108, MOVING},
+            {-25, 33.5928, -7.6139, MOVING},
+            {-15, 33.5960, -7.6170, 0},
+            {-2, 33.5961, -7.6171, 0}
+    };
+
+    /** Nora: stopped sending 3 hours ago, before reaching her missions. */
+    private static final double[][] NORA_DAY = {
+            {-200, 33.5862, -7.6195, 0},
+            {-190, 33.5852, -7.6290, MOVING},
+            {-180, 33.5843, -7.6345, MOVING}
     };
 
     private final AccountRepository accountRepository;
@@ -106,25 +150,53 @@ public class DemoDataLoader {
     // ===== Every start: fresh positions =====
 
     private Position refreshPositions(User ali, User malak, User nora) {
-        Instant now = Instant.now();
+        // Remove today's demo points from previous starts (real GPS points are kept)
+        clearTodayDemoPositions(ali, malak, nora);
 
-        // Ali: trip of the last 35 minutes, last point = now → "Partage actif"
+        // Ali: whole day consistent with his missions, last point = now → "Partage actif"
         ali.setSharingEnabled(true);
-        Position aliLast = null;
-        for (int i = 0; i < ALI_ROUTE.length; i++) {
-            Instant when = now.minus(Duration.ofMinutes(35L - 5L * i));
-            aliLast = newPosition(ali, ALI_ROUTE[i][0], ALI_ROUTE[i][1], 8.5f, when);
-        }
+        Position aliLast = addDay(ali, ALI_DAY);
 
-        // Malak: in the city center 2 minutes ago, sharing paused → "En pause"
-        newPosition(malak, 33.5731, -7.5898, 0f, now.minus(Duration.ofMinutes(2)));
+        // Malak: on site, sharing paused → "En pause"
+        addDay(malak, MALAK_DAY);
         malak.setSharingEnabled(false);
 
         // Nora: last position 3 hours ago → "Position ancienne"
         nora.setSharingEnabled(true);
-        newPosition(nora, 33.5650, -7.6600, 0f, now.minus(Duration.ofHours(3)));
+        addDay(nora, NORA_DAY);
 
         return aliLast;
+    }
+
+    private Position addDay(User user, double[][] day) {
+        Instant now = Instant.now();
+        Position last = null;
+        for (double[] p : day) {
+            Instant when = now.plus(Duration.ofMinutes((long) p[0]));
+            last = newPosition(user, p[1], p[2], (float) p[3], when);
+        }
+        return last;
+    }
+
+    private void clearTodayDemoPositions(User... users) {
+        Instant from = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant();
+        Instant to = Instant.now().plus(Duration.ofHours(1));
+        for (User user : users) {
+            List<Position> old = positionRepository
+                    .findByUserIdAndRecordedAtBetweenOrderByRecordedAtAsc(user.getId(), from, to)
+                    .stream()
+                    .filter(DemoDataLoader::isDemoPoint)
+                    .filter(p -> !locationRequestRepository.existsByPositionId(p.getId()))
+                    .toList();
+            positionRepository.deleteAll(old);
+        }
+        positionRepository.flush();
+    }
+
+    private static boolean isDemoPoint(Position p) {
+        return p.getAccuracy() != null && p.getBearing() != null
+                && Float.compare(p.getAccuracy(), DEMO_ACCURACY) == 0
+                && Float.compare(p.getBearing(), DEMO_BEARING) == 0;
     }
 
     // ===== First start only =====
@@ -193,9 +265,9 @@ public class DemoDataLoader {
         p.setUser(user);
         p.setLatitude(lat);
         p.setLongitude(lon);
-        p.setAccuracy(8f);
+        p.setAccuracy(DEMO_ACCURACY);
         p.setSpeed(speed);
-        p.setBearing(45f);
+        p.setBearing(DEMO_BEARING);
         p.setRecordedAt(recordedAt);
         return positionRepository.save(p);
     }
