@@ -46,6 +46,11 @@
     let closeTimer = null;
     let acceptedAt = null;    // performance.now() when the agent's answer arrived (timings in the console)
 
+    /** Last resort for a background promise: the error goes to the console, the page keeps working. */
+    function logError(error) {
+        console.warn('Appel vidéo :', error?.message || error);
+    }
+
     // ===== Server =====
 
     // CSRF security code, required by the server for POST / PUT
@@ -130,7 +135,7 @@
         });
         mic.addEventListener('click', () => toggleTrack('audio', mic, MIC));
         cam.addEventListener('click', () => toggleTrack('video', cam, CAM));
-        hang.addEventListener('click', () => hangUp());
+        hang.addEventListener('click', () => { hangUp().catch(logError); });
         close.addEventListener('click', hideOverlay);
         document.body.append(root);
 
@@ -283,7 +288,7 @@
             const mine = attempt;
             setTimeout(() => { if (mine === attempt) showVideo(); }, VIDEO_WAIT_MS);
         } else if (pc.connectionState === 'failed') {
-            hangUp('Connexion vidéo impossible : vérifiez que le téléphone et le PC sont sur le même réseau.');
+            hangUp('Connexion vidéo impossible : vérifiez que le téléphone et le PC sont sur le même réseau.').catch(logError);
         }
     }
 
@@ -328,7 +333,7 @@
             callId = call.id;
             answered = false;
             setPhase('ringing', 'Appel en cours…');
-            poll();
+            poll().catch(logError);
         } catch (error) {
             if (mine === attempt) finish(error.message);
         }
@@ -352,7 +357,11 @@
             // network hiccup: try again at the next tick
             console.warn('Appel vidéo :', error.message);
         }
-        if (callId !== null) pollTimer = setTimeout(poll, ui.root.dataset.phase === 'active' ? POLL_MS : RING_POLL_MS);
+        if (callId !== null) schedulePoll(ui.root.dataset.phase === 'active' ? POLL_MS : RING_POLL_MS);
+    }
+
+    function schedulePoll(delay) {
+        pollTimer = setTimeout(() => { poll().catch(logError); }, delay);
     }
 
     /** "Raccrocher" button (or connection failure): tells the server, then closes. */
@@ -401,7 +410,7 @@
     // Leaving the page during a call = hang up (keepalive: the request survives the page)
     window.addEventListener('pagehide', () => {
         if (callId === null) return;
-        fetch(`/api/calls/${callId}/end`, { method: 'PUT', headers: jsonHeaders(), keepalive: true });
+        fetch(`/api/calls/${callId}/end`, { method: 'PUT', headers: jsonHeaders(), keepalive: true }).catch(logError);
     });
 
     // ===== Buttons =====
@@ -412,7 +421,7 @@
         chatVideo.addEventListener('click', () => {
             // activeUserId is declared by messages.js (same page)
             const userId = typeof activeUserId === 'undefined' ? null : activeUserId;
-            if (userId !== null) start(userId, document.getElementById('chat-name').textContent);
+            if (userId !== null) start(userId, document.getElementById('chat-name').textContent).catch(logError);
         });
     }
 
@@ -454,7 +463,7 @@
             const name = box.querySelector('strong')?.textContent || 'Agent';
             video.addEventListener('click', () => {
                 map.closePopup();
-                start(Number(request.dataset.user), name);
+                start(Number(request.dataset.user), name).catch(logError);
             });
             request.after(video);   // no popup.update(): it would rewrite the content and remove this button
         });
