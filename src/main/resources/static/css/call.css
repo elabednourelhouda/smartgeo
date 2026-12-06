@@ -43,6 +43,24 @@
 .sg-call-name { font-size: 1.4rem; font-weight: 700; }
 .sg-call-status { color: #D4D4D8; }
 
+/* Agent's camera off (data channel): initials instead of the frozen image */
+.sg-call-remote-off {
+    position: absolute; inset: 0; z-index: 1; display: none;
+    flex-direction: column; align-items: center; justify-content: center; gap: .8rem;
+    background: #171717;
+}
+.sg-call[data-phase="active"].remote-camera-off .sg-call-remote-off { display: flex; }
+.sg-call-off-text { color: #D4D4D8; }
+
+/* Agent's micro off: small raspberry badge, top right */
+.sg-call-remote-mic {
+    position: absolute; top: 16px; right: 16px; z-index: 2; display: none;
+    width: 36px; height: 36px; border-radius: 50%;
+    align-items: center; justify-content: center;
+    background: var(--rasp, #C42B6B); color: #fff;
+}
+.sg-call[data-phase="active"].remote-mic-off .sg-call-remote-mic { display: inline-flex; }
+
 /* Call duration, top left */
 .sg-call-clock {
     position: absolute; top: 16px; left: 16px; z-index: 2;
@@ -92,6 +110,7 @@
     background: #F1F1F3; color: var(--graphite, #484848); font-size: .8rem;
 }
 .call-event .bubble-text { white-space: nowrap; }
+.call-event-icon { margin-right: .35rem; }
 .call-event .bubble-meta { margin: 0; color: var(--graphite, #484848); font-size: .72rem; }
 .call-event .bubble-meta i { display: none; }   /* no ✓✓ on an event */
 

@@ -33,6 +33,7 @@
     let attempt = 0;          // changes at each end: a slow step of an old call stops by itself
     let pc = null;            // RTCPeerConnection
     let localStream = null;
+    let channel = null;       // RTCDataChannel "state": camera / micro on-off, instantly (track.enabled stays as fallback)
     let callId = null;        // id on the server, null when no call is running
     let answered = false;     // the agent's answer was applied
     let pollTimer = null;
@@ -94,6 +95,11 @@
                     <div class="sg-call-status" aria-live="polite"></div>
                 </div>
                 <div class="sg-call-clock d-none"></div>
+                <div class="sg-call-remote-off">
+                    <span class="sg-call-avatar sg-call-off-avatar"></span>
+                    <span class="sg-call-off-text"><i class="bi bi-camera-video-off"></i> Caméra coupée</span>
+                </div>
+                <span class="sg-call-remote-mic" title="Micro de l'agent coupé" aria-label="Micro de l'agent coupé"><i class="bi bi-mic-mute-fill"></i></span>
                 <video class="sg-call-local" autoplay playsinline muted></video>
                 <div class="sg-call-controls"></div>
                 <div class="sg-call-end d-none"></div>
@@ -121,6 +127,7 @@
         return {
             root, mic, cam, endBox, close,
             remote: root.querySelector('.sg-call-remote'),
+            offAvatar: root.querySelector('.sg-call-off-avatar'),
             local: root.querySelector('.sg-call-local'),
             avatar: root.querySelector('.sg-call-avatar'),
             name: root.querySelector('.sg-call-name'),
@@ -142,6 +149,8 @@
         clearTimeout(closeTimer);
         ui.name.textContent = userName;
         ui.avatar.textContent = userName.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+        ui.offAvatar.textContent = ui.avatar.textContent;
+        showRemoteState({ camera: true, mic: true });
         ui.endBox.classList.add('d-none');
         ui.controls.classList.remove('d-none');
         ui.clock.classList.add('d-none');
@@ -168,8 +177,42 @@
         if (!localStream) return;
         const tracks = kind === 'audio' ? localStream.getAudioTracks() : localStream.getVideoTracks();
         const off = !btn.classList.contains('is-off');
-        tracks.forEach(t => { t.enabled = !off; });
+        tracks.forEach(t => { t.enabled = !off; });   // fallback: the agent sees it after a few seconds
         setToggle(btn, look, off);
+        sendState();                                  // instant, through the data channel
+    }
+
+    // ===== Data channel: camera / micro state, both ways =====
+
+    /** Tells the agent whether our camera and micro are on: {"camera":true,"mic":false} */
+    function sendState() {
+        if (channel?.readyState !== 'open' || !localStream) return;
+        const on = tracks => tracks.length > 0 && tracks.every(t => t.enabled);
+        channel.send(JSON.stringify({ camera: on(localStream.getVideoTracks()), mic: on(localStream.getAudioTracks()) }));
+    }
+
+    function onStateMessage(event) {
+        try {
+            const state = JSON.parse(event.data);
+            showRemoteState({
+                camera: typeof state.camera === 'boolean' ? state.camera : !ui.root.classList.contains('remote-camera-off'),
+                mic: typeof state.mic === 'boolean' ? state.mic : !ui.root.classList.contains('remote-mic-off')
+            });
+        } catch {
+            // not our JSON: ignore it
+        }
+    }
+
+    /** Camera off → the agent's initials instead of the frozen image; micro off → small badge. */
+    function showRemoteState(state) {
+        ui.root.classList.toggle('remote-camera-off', !state.camera);
+        ui.root.classList.toggle('remote-mic-off', !state.mic);
+    }
+
+    function openChannel(peer) {
+        channel = peer.createDataChannel('state', { ordered: true });
+        channel.addEventListener('open', sendState);   // the agent learns our state as soon as it is connected
+        channel.addEventListener('message', onStateMessage);
     }
 
     function startClock() {
@@ -239,6 +282,7 @@
             localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
             pc.addEventListener('track', event => { ui.remote.srcObject = event.streams[0]; });
             pc.addEventListener('connectionstatechange', onConnectionState);
+            openChannel(pc);   // before the offer, so the offer contains it
 
             await pc.setLocalDescription(await pc.createOffer());
             await waitForIceGathering(pc);
@@ -306,6 +350,8 @@
             localStream.getTracks().forEach(t => t.stop());
             localStream = null;
         }
+        channel = null;   // closed with the connection
+        showRemoteState({ camera: true, mic: true });
         ui.remote.srcObject = null;
         ui.local.srcObject = null;
         setPhase('ended', '');
@@ -338,10 +384,21 @@
     // messages.js redraws #chat-body at each refresh: we only add a class to the admin's 📹 messages.
     const chatBody = document.getElementById('chat-body');
     if (chatBody) {
+        const CALL_EMOJI = '📹';
+        const NOT_ANSWERED = ['Appel refusé', 'Appel manqué', 'Appel annulé'];
         const markCallEvents = () => {
             chatBody.querySelectorAll('.bubble-row.mine:not(.call-event)').forEach(row => {
-                const text = row.querySelector('.bubble-text')?.textContent || '';
-                if (text.startsWith('📹') && !row.querySelector('audio, img, .chat-file')) row.classList.add('call-event');
+                const textBox = row.querySelector('.bubble-text');
+                const text = textBox?.textContent || '';
+                if (!text.startsWith(CALL_EMOJI) || row.querySelector('audio, img, .chat-file')) return;
+                row.classList.add('call-event');
+                // The emoji looks like a tape on Windows: show a Bootstrap icon instead (display only)
+                const label = text.slice(CALL_EMOJI.length).trim();
+                const icon = document.createElement('i');
+                icon.className = `bi ${NOT_ANSWERED.includes(label) ? 'bi-telephone-x' : 'bi-camera-video'} call-event-icon`;
+                icon.setAttribute('aria-hidden', 'true');
+                textBox.textContent = label;
+                textBox.prepend(icon);
             });
         };
         new MutationObserver(markCallEvents).observe(chatBody, { childList: true });

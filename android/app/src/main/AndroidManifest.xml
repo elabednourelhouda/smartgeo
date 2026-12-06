@@ -17,6 +17,13 @@
     <!-- Voice messages (asked the first time the agent taps the microphone) -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
+    <!-- Video calls from the admin (camera asked when the agent accepts a call) -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
     <application
         android:networkSecurityConfig="@xml/network_security_config"
         android:allowBackup="true"
