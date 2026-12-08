@@ -186,6 +186,7 @@ class LocationService : Service() {
                     .forEach { PhoneNotifier.onRequestAnswered(this@LocationService, it) }
                 // New messages from the admin → phone notification (even when the app is closed)
                 PhoneNotifier.onMessages(this@LocationService, AppData.repository.getMessages())
+                ma.smartgeo.app.call.CallWatcher.checkInBackground(this@LocationService)   // video call → notification
                 delay(REQUESTS_REFRESH_MS)
             }
         }

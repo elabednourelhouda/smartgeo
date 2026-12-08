@@ -85,6 +85,9 @@ fun MainScreen(userName: String, onLogout: () -> Unit) {
     BackHandler(enabled = missionId != null && navigationId == null) { missionId = null }
     BackHandler(enabled = navigationId != null) { navigationId = null }
 
+    // ===== Video call from the admin: full screen above everything (CallHost.kt) =====
+    if (videoCallShown()) return
+
     // ===== Navigation to a mission: full screen =====
     val navTo = navigationId
     if (navTo != null) {

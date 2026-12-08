@@ -311,7 +311,7 @@ fun MessagesScreen() {
                     items(rows) { row ->
                         when (row) {
                             is ChatRow.Day -> DaySeparator(row.label)
-                            is ChatRow.Msg -> Bubble(row.message)
+                            is ChatRow.Msg -> if (isCallEvent(row.message)) CallEventPill(row.message) else Bubble(row.message)
                         }
                     }
                 }

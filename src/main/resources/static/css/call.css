@@ -1,0 +1,123 @@
+/* ===== Video call (call.js): window over the page ===== */
+.sg-call {
+    position: fixed; inset: 0; z-index: 2000;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(23, 23, 23, .82);
+}
+.sg-call-box {
+    position: relative; overflow: hidden;
+    width: min(960px, 94vw); height: min(640px, 86vh);
+    border-radius: 16px; background: #171717; color: #fff;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .45);
+}
+
+/* Agent's video: the whole window, shown once the call is connected */
+.sg-call-remote {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; background: #171717; display: none;
+}
+.sg-call[data-phase="active"] .sg-call-remote { display: block; }
+
+/* Admin's own video: small, bottom right, mirrored like a mirror */
+.sg-call-local {
+    position: absolute; right: 16px; bottom: 96px; z-index: 2;
+    width: 200px; aspect-ratio: 4 / 3; object-fit: cover;
+    border: 2px solid #fff; border-radius: 12px; background: #333;
+    transform: scaleX(-1);
+}
+.sg-call[data-phase="ended"] .sg-call-local { display: none; }
+
+/* Name + status in the middle while ringing */
+.sg-call-info {
+    position: absolute; inset: 0 0 96px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem;
+}
+.sg-call[data-phase="active"] .sg-call-info { display: none; }
+.sg-call-avatar {
+    width: 96px; height: 96px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--blue, #5271DE); font-size: 2rem; font-weight: 700;
+}
+.sg-call[data-phase="ringing"] .sg-call-avatar { animation: sg-call-ring 1.4s infinite; }
+@keyframes sg-call-ring { 50% { box-shadow: 0 0 0 16px rgba(82, 113, 222, .25); } }
+.sg-call-name { font-size: 1.4rem; font-weight: 700; }
+.sg-call-status { color: #D4D4D8; }
+
+/* Agent's camera off (data channel): initials instead of the frozen image */
+.sg-call-remote-off {
+    position: absolute; inset: 0; z-index: 1; display: none;
+    flex-direction: column; align-items: center; justify-content: center; gap: .8rem;
+    background: #171717;
+}
+.sg-call[data-phase="active"].remote-camera-off .sg-call-remote-off { display: flex; }
+.sg-call-off-text { color: #D4D4D8; }
+
+/* Agent's micro off: small raspberry badge, top right */
+.sg-call-remote-mic {
+    position: absolute; top: 16px; right: 16px; z-index: 2; display: none;
+    width: 36px; height: 36px; border-radius: 50%;
+    align-items: center; justify-content: center;
+    background: var(--rasp, #C42B6B); color: #fff;
+}
+.sg-call[data-phase="active"].remote-mic-off .sg-call-remote-mic { display: inline-flex; }
+
+/* Call duration, top left */
+.sg-call-clock {
+    position: absolute; top: 16px; left: 16px; z-index: 2;
+    padding: .2rem .7rem; border-radius: 999px;
+    background: rgba(23, 23, 23, .6); font-variant-numeric: tabular-nums;
+}
+
+/* Round buttons: micro, camera, hang up */
+.sg-call-controls {
+    position: absolute; left: 0; right: 0; bottom: 20px; z-index: 3;
+    display: flex; justify-content: center; gap: 1rem;
+}
+.sg-call-btn {
+    width: 56px; height: 56px; border: none; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: rgba(255, 255, 255, .18); color: #fff; font-size: 1.35rem;
+}
+.sg-call-btn:hover { background: rgba(255, 255, 255, .3); }
+.sg-call-btn.is-off { background: #fff; color: var(--rasp, #C42B6B); }
+.sg-call-hang { background: var(--rasp, #C42B6B); }
+.sg-call-hang:hover { background: var(--rasp-deep, #9E1F55); }
+.sg-call-btn:focus-visible, .sg-call-close:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+/* End message: "L'agent a refusé l'appel.", "Pas de réponse.", "Appel terminé." */
+.sg-call-end {
+    position: absolute; left: 0; right: 0; bottom: 28px; z-index: 3;
+    display: flex; flex-direction: column; align-items: center; gap: .8rem;
+}
+.sg-call-end-text { margin: 0; font-size: 1.1rem; font-weight: 700; }
+.sg-call-close {
+    border: none; border-radius: var(--radius, 8px); padding: .5rem 1.6rem;
+    background: var(--blue-deep, #2F49B0); color: #fff; font-weight: 700;
+}
+.sg-call-close:hover { background: var(--blue, #5271DE); }
+
+/* Messagerie: video button next to the phone button */
+.chat-call + .chat-video { margin-left: .5rem; }
+.chat-call.d-none + .chat-video { margin-left: auto; }
+.chat-video { border: none; background: var(--blue-pale, #EAF0FF); color: var(--blue-deep, #2F49B0); }
+.chat-video:hover { background: var(--blue, #5271DE); color: #fff; }
+
+/* Messagerie: call history ("📹 Appel vidéo · 2 min 15 s") as an event line, like WhatsApp */
+.bubble-row.call-event { justify-content: center; }
+.call-event .bubble {
+    display: inline-flex; align-items: baseline; gap: .45rem; max-width: none;
+    padding: .2rem .8rem; border: none; border-radius: 999px;
+    background: #F1F1F3; color: var(--graphite, #484848); font-size: .8rem;
+}
+.call-event .bubble-text { white-space: nowrap; }
+.call-event-icon { margin-right: .35rem; }
+.call-event .bubble-meta { margin: 0; color: var(--graphite, #484848); font-size: .72rem; }
+.call-event .bubble-meta i { display: none; }   /* no ✓✓ on an event */
+
+/* Map popup: under "Demander la position" */
+.popup-video { background: var(--blue-pale, #EAF0FF); color: var(--blue-deep, #2F49B0); border-radius: 8px; }
+.popup-video:hover { background: var(--blue, #5271DE); color: #fff; }
+
+@media (max-width: 640px) {
+    .sg-call-local { width: 120px; bottom: 92px; }
+}
