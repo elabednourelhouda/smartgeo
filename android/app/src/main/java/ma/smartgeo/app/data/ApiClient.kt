@@ -1,20 +1,70 @@
 package ma.smartgeo.app.data
 
+import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
-import java.net.URL
+import java.net.URI
 
 // Talks to the SmartGeo Spring Boot server.
-// "localhost" works thanks to the adb tunnel: run this once after each emulator start
-//   adb reverse tcp:8080 tcp:8080
-// (allowed in network_security_config.xml). Without the tunnel, use "http://10.0.2.2:8080".
+// Default address "localhost" works thanks to the adb tunnel (cable): run once after each plug-in
+//   adb -d reverse tcp:8080 tcp:8080
+// Without cable: start a Cloudflare tunnel on the PC and type its https address on the login screen
+// ("Adresse du serveur"). The address is remembered on the phone.
 object ApiClient {
 
-    const val BASE_URL = "http://localhost:8080"
+    const val DEFAULT_SERVER = "http://localhost:8080"
+    private const val PREFS = "smartgeo_server"
+    private const val KEY_URL = "url"
+    private val LOCAL_HOSTS = setOf("localhost", "127.0.0.1", "10.0.2.2")
+
+    /** Server address used for every call, e.g. "https://xxxx.trycloudflare.com". */
+    @Volatile
+    var baseUrl: String = DEFAULT_SERVER
+        private set
+
+    /** Reads the address saved on the phone (call once when the app starts). */
+    fun loadServer(context: Context) {
+        val saved = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_URL, null)
+        baseUrl = saved ?: DEFAULT_SERVER
+    }
+
+    /** Uses and remembers a new address (already cleaned by [cleanServer]). */
+    fun saveServer(context: Context, url: String) {
+        baseUrl = url
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_URL, url).apply()
+    }
+
+    /**
+     * What the user typed → "scheme://host[:port]", or null if it is not an address.
+     * Empty = default (cable). No scheme = https (http only for localhost / 10.0.2.2).
+     */
+    fun cleanServer(input: String): String? {
+        val text = input.trim()
+        if (text.isEmpty()) return DEFAULT_SERVER
+        val withScheme = if (text.startsWith("http://") || text.startsWith("https://")) text else "https://$text"
+        val uri = try {
+            URI.create(withScheme)
+        } catch (e: IllegalArgumentException) {
+            return null
+        }
+        val host = uri.host
+        if (host.isNullOrBlank() || host.contains(' ')) return null
+        val scheme = if (!text.contains("://") && host in LOCAL_HOSTS) "http" else uri.scheme
+        val port = if (uri.port == -1) "" else ":${uri.port}"
+        return "$scheme://$host$port"
+    }
+
+    /** Short label for the screen: "localhost:8080 (câble)" or the host name. */
+    fun serverLabel(): String {
+        val uri = URI.create(baseUrl)
+        if (uri.host !in LOCAL_HOSTS) return uri.host
+        val port = if (uri.port == -1) "" else ":${uri.port}"
+        return "${uri.host}$port (câble)"
+    }
 
     /** JWT token received at login, sent with every call ("Authorization: Bearer ..."). */
     @Volatile
@@ -95,7 +145,7 @@ object ApiClient {
         }
 
     private fun open(method: String, path: String): HttpURLConnection =
-        (URL(BASE_URL + path).openConnection() as HttpURLConnection).apply {
+        (URI.create(baseUrl + path).toURL().openConnection() as HttpURLConnection).apply {
             requestMethod = method
             connectTimeout = 8000
             readTimeout = 8000

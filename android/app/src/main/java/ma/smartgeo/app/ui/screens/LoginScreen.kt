@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -46,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import ma.smartgeo.app.R
+import ma.smartgeo.app.data.ApiClient
 import ma.smartgeo.app.data.AppData
 import ma.smartgeo.app.ui.theme.BlueDeep
 import ma.smartgeo.app.ui.theme.BlushBg
@@ -60,6 +62,7 @@ import ma.smartgeo.app.ui.theme.SmartGeoTheme
 @Composable
 fun LoginScreen(onLoggedIn: (String) -> Unit) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     // What the user types (Compose redraws the screen when these change)
     var username by remember { mutableStateOf("") }
@@ -67,6 +70,11 @@ fun LoginScreen(onLoggedIn: (String) -> Unit) {
     var showPassword by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
+
+    // Server address: hidden by default (cable), opened with "Modifier" to paste a tunnel address
+    var editServer by remember { mutableStateOf(false) }
+    var server by remember { mutableStateOf(if (ApiClient.baseUrl == ApiClient.DEFAULT_SERVER) "" else ApiClient.baseUrl) }
+    var serverLabel by remember { mutableStateOf(ApiClient.serverLabel()) }
 
     // Same field style as the web: 8 dp corners, silver border, cornflower when focused
     val fieldShape = RoundedCornerShape(8.dp)
@@ -83,6 +91,14 @@ fun LoginScreen(onLoggedIn: (String) -> Unit) {
             error = "Saisissez votre identifiant et votre mot de passe."
             return
         }
+        val url = ApiClient.cleanServer(server)
+        if (url == null) {
+            error = "Adresse du serveur invalide (exemple : https://xxxx.trycloudflare.com)."
+            editServer = true
+            return
+        }
+        ApiClient.saveServer(context, url)
+        serverLabel = ApiClient.serverLabel()
         loading = true
         error = null
         scope.launch {
@@ -168,6 +184,36 @@ fun LoginScreen(onLoggedIn: (String) -> Unit) {
             },
             modifier = Modifier.fillMaxWidth()
         )
+
+        // ===== Server address (cable by default, or a tunnel address to work without cable) =====
+        Spacer(Modifier.height(8.dp))
+        if (editServer) {
+            Spacer(Modifier.height(6.dp))
+            OutlinedTextField(
+                value = server,
+                onValueChange = { server = it; error = null },
+                label = { Text("Adresse du serveur") },
+                placeholder = { Text("https://xxxx.trycloudflare.com") },
+                supportingText = { Text("Laissez vide pour le mode câble (localhost).") },
+                singleLine = true,
+                shape = fieldShape,
+                colors = fieldColors,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
+                modifier = Modifier.fillMaxWidth()
+            )
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "Serveur : $serverLabel",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Graphite,
+                    modifier = Modifier.weight(1f)
+                )
+                TextButton(onClick = { editServer = true }) {
+                    Text("Modifier", color = BlueDeep, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
 
         // ===== Error message (blush, like on the web) =====
         error?.let {
