@@ -8,6 +8,7 @@ import ma.smartgeo.repository.AccountRepository;
 import ma.smartgeo.repository.MissionRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
@@ -29,6 +30,10 @@ import java.util.Set;
 public class DemoMissionLoader {
 
     private static final Logger log = LoggerFactory.getLogger(DemoMissionLoader.class);
+
+    /** Demo data on/off (DEMO_DATA=false in production). */
+    @Value("${smartgeo.demo.enabled:true}")
+    private boolean demoEnabled;
 
     private static final Set<String> DEMO_TITLES = Set.of(
             "Relevé des compteurs d'eau",
@@ -54,6 +59,10 @@ public class DemoMissionLoader {
     @EventListener(ApplicationReadyEvent.class)
     @Transactional
     public void load() {
+        if (!demoEnabled) {
+            log.info("Demo data disabled (smartgeo.demo.enabled=false).");
+            return;
+        }
         User ali = user("ali");
         User malak = user("malak");
         User nora = user("nora");

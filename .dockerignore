@@ -1,0 +1,9 @@
+# Only pom.xml and src/ are needed to build the image
+.git
+.idea
+android
+data
+uploads
+target
+.env
+*.md

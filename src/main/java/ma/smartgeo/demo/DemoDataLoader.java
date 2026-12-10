@@ -17,6 +17,7 @@ import ma.smartgeo.repository.ScheduleRepository;
 import ma.smartgeo.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -42,6 +43,10 @@ import java.util.List;
 public class DemoDataLoader {
 
     private static final Logger log = LoggerFactory.getLogger(DemoDataLoader.class);
+
+    /** Demo data on/off (DEMO_DATA=false in production). */
+    @Value("${smartgeo.demo.enabled:true}")
+    private boolean demoEnabled;
 
     /** Demo-only password for the test accounts (stored hashed with BCrypt). */
     private static final String DEMO_PASSWORD = "demo1234";
@@ -86,6 +91,10 @@ public class DemoDataLoader {
     @EventListener(ApplicationReadyEvent.class)
     @Transactional
     public void load() {
+        if (!demoEnabled) {
+            log.info("Demo data disabled (smartgeo.demo.enabled=false).");
+            return;
+        }
         Account adminAccount = accountRepository.findByUsername("admin").orElse(null);
         if (!(adminAccount instanceof Admin admin)) {
             log.warn("No admin account found, demo data skipped.");
