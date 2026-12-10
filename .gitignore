@@ -37,3 +37,6 @@ build/
 
 ### Uploaded attachments (each PC has its own) ###
 /uploads/
+
+### Deployment secrets (copy .env.example to .env) ###
+.env
