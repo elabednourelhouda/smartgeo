@@ -23,6 +23,19 @@ SmartGeo est prêt à être mis en service : **une commande** démarre le serveu
 - **Fichiers** (photos de mission, vocaux, pièces jointes) et **base** sur des volumes persistants : une mise à jour ne perd aucune donnée.
 - **Sécurité** : HTTPS partout, mots de passe BCrypt, JWT pour l'appli, CSRF pour le site, conteneur lancé sans les droits root.
 
+## Installation automatique pour les clients
+
+| Machine | Comment installer | Ce que fait l'installation |
+|---|---|---|
+| **PC / serveur Windows** | **double-clic sur `INSTALLER-SmartGeo.bat`** | installe Java 21 si besoin (winget), vérifie MySQL, crée la base et son utilisateur, génère les secrets, construit et lance le serveur, vérifie qu'il répond, **le fait démarrer tout seul à chaque ouverture de session**, crée un raccourci « SmartGeo » sur le Bureau et ouvre le site |
+| | `.\deploy.ps1 -Demo` · `start` · `stop` · `backup` | avec les données de démonstration, démarrage, arrêt, sauvegarde MySQL |
+| **Serveur Linux / VPS** | **une seule ligne :** `curl -fsSL https://raw.githubusercontent.com/elabednourelhouda/smartgeo/main/deploy.sh \| sudo bash` | télécharge le projet dans `/opt/smartgeo`, installe Docker si besoin, **génère les secrets au hasard** (`.env`), construit et démarre MySQL + SmartGeo (+ HTTPS si un domaine est donné), vérifie que le site répond, affiche le mot de passe admin ; redémarre tout seul avec le serveur (Docker `restart: unless-stopped`) |
+| | `./deploy.sh update` | `git pull` + **sauvegarde automatique** de la base + redémarrage, sans perte de données |
+| | `./deploy.sh backup` · `status` · `logs` · `stop` | sauvegarde (14 dernières gardées), état, journaux, arrêt |
+
+La ligne `curl … | sudo bash` suppose que le dépôt GitHub est public ; sinon : `git clone` puis `./deploy.sh install`.
+
+
 ## 2. Déploiement recommandé : Docker Compose (serveur ou VPS)
 
 Prérequis : un serveur Linux (ex. VPS 2 Go de RAM, ~5 €/mois) avec Docker, et un nom de domaine.
@@ -30,9 +43,9 @@ Prérequis : un serveur Linux (ex. VPS 2 Go de RAM, ~5 €/mois) avec Docker, et
 ```bash
 git clone https://github.com/elabednourelhouda/smartgeo.git
 cd smartgeo
-cp .env.example .env          # puis remplir les vrais mots de passe
-docker compose --profile https up -d --build
+./deploy.sh install
 ```
+(ou à la main : `cp .env.example .env`, remplir les mots de passe, puis `docker compose --profile https up -d --build`)
 
 C'est tout : MySQL démarre, puis SmartGeo (il attend que la base soit prête), puis Caddy obtient le certificat HTTPS.
 Site admin : `https://<DOMAIN>` · compte `admin` / valeur de `ADMIN_PASSWORD`.

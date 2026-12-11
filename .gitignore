@@ -40,3 +40,7 @@ build/
 
 ### Deployment secrets (copy .env.example to .env) ###
 .env
+
+### Deployment script output ###
+/logs/
+/backups/
